@@ -61,7 +61,7 @@ async function notify(a: ExpiryAlert, expired: boolean) {
       rows: [["Carer", a.carer ?? a.first ?? ""], ["Document", a.label], [expired ? "Expired" : "Expires", date]],
       section: {
         heading: expired ? "Expired" : "Expiring soon",
-        text: `Hi ${a.first ?? "there"},\n\nHope you're well. I wanted to give you a heads up that your ${a.label} ${verb} on ${date}.\n\nPlease upload a new ${a.label} when you have a moment so you can keep being rostered.\n\nAll the best,\nKlarra`,
+        text: `Hi ${a.first ?? "there"},\n\nHope you're well. I wanted to give you a heads up that your ${a.label} ${verb} on ${date}.\n\nPlease upload a new ${a.label} when you have a moment so you can keep being rostered.\n\nAll the best,\n\nKlarra\n\nKnightingale • Aged Care • NDIS\nKlarra | Executive Assistant\n✉️ care@knightingale.com.au\n📞 +61 483 931 556`,
       },
       buttons: [{ label: `Upload new ${a.label}`, href: `${SITE}/carer/account` }, { label: "View current document", href: docLink(a) }],
     }),
