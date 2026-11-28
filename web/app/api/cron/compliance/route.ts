@@ -4,6 +4,7 @@ import { bearerOk } from "@/lib/texts/auth";
 import { isMelbourneHour } from "@/lib/cron/at";
 import { expiryAlerts, markAlerted, type AlertKind, type ExpiryAlert } from "@/lib/compliance/data";
 import { sendPlainEmail } from "@/lib/postmark";
+import { brandedHtml } from "@/lib/email/branded";
 import { auDate, isoDate } from "@/lib/invoicing/rules";
 import { fileHref } from "@/lib/files";
 import { sql } from "@/lib/db";
@@ -54,6 +55,16 @@ async function notify(a: ExpiryAlert, expired: boolean) {
       "",
       SIGN_OFF,
     ].join("\n"),
+    html: brandedHtml({
+      kind: "Compliance",
+      preview: `Your ${a.label} ${verb} on ${date}. Please upload a new one.`,
+      rows: [["Carer", a.carer ?? a.first ?? ""], ["Document", a.label], [expired ? "Expired" : "Expires", date]],
+      section: {
+        heading: expired ? "Expired" : "Expiring soon",
+        text: `Hi ${a.first ?? "there"},\n\nHope you're well. I wanted to give you a heads up that your ${a.label} ${verb} on ${date}.\n\nPlease upload a new ${a.label} when you have a moment so you can keep being rostered.\n\nAll the best,\nKlarra`,
+      },
+      buttons: [{ label: `Upload new ${a.label}`, href: `${SITE}/carer/account` }, { label: "View current document", href: docLink(a) }],
+    }),
     attachments: [],
   });
 }
