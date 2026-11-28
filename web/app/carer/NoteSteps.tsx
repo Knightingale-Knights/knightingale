@@ -25,6 +25,13 @@ const BEST_EG = `- We shared a good laugh over politics
 - I assisted her into her favourite chair and made a perfect cup of coffee
 - We listened to his favourite song and he sang along which made he reminisce about the good old days.`;
 
+/** Grows a textarea to fit its text as the carer types (never shrinks below its rows). */
+const grow = (e: React.FormEvent<HTMLTextAreaElement>) => {
+  const t = e.currentTarget;
+  t.style.height = "auto";
+  t.style.height = `${t.scrollHeight + 2}px`;
+};
+
 /** The progress note in three steps: summary, communication book, best day. Saved only on Submit. */
 export function NoteSteps({ shiftId, error, action = noteAction, hidden = {} }: {
   shiftId: string; error?: string; action?: (f: FormData) => Promise<void>; hidden?: Record<string, string>;
@@ -48,7 +55,7 @@ export function NoteSteps({ shiftId, error, action = noteAction, hidden = {} }: 
         <h3>Summary</h3>
         <p className="hint"><a href="/docs/policies/progress-note-guide.pdf" target="_blank" rel="noopener">Progress note guide</a></p>
         <p className="eg">{SUMMARY_EG}</p>
-        <textarea name="summary" rows={10} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={SUMMARY_EG} maxLength={8000} />
+        <textarea name="summary" rows={10} onInput={grow} value={summary} onChange={(e) => setSummary(e.target.value)} placeholder={SUMMARY_EG} maxLength={8000} />
         {msg && <p className="banner error">{msg}</p>}
         <button type="button" className="big" onClick={next}>Next</button>
       </fieldset>
@@ -57,7 +64,7 @@ export function NoteSteps({ shiftId, error, action = noteAction, hidden = {} }: 
         <h3>Communication book</h3>
         <p>Is there anything Paul or the next carer need to know? Please input it below. If not, &quot;<strong>Nothing to report.</strong>&quot;:</p>
         <p className="eg">{COMMS_EG}</p>
-        <textarea name="comms" rows={7} placeholder={COMMS_EG} maxLength={4000} />
+        <textarea name="comms" rows={7} onInput={grow} placeholder={COMMS_EG} maxLength={4000} />
         <button type="button" className="big" onClick={next}>Next</button>
         <button type="button" className="link" onClick={() => setStep(0)}>← Back</button>
       </fieldset>
@@ -66,7 +73,7 @@ export function NoteSteps({ shiftId, error, action = noteAction, hidden = {} }: 
         <h3>Best day</h3>
         <p>Please jot down a small kindness you did for the participant. How did you make their day the best it could be? For example:</p>
         <p className="eg">{BEST_EG}</p>
-        <textarea name="best_day" rows={5} placeholder={BEST_EG} maxLength={4000} required={step === 2} />
+        <textarea name="best_day" rows={5} onInput={grow} placeholder={BEST_EG} maxLength={4000} required={step === 2} />
         <PendingButton className="big" pending="Submitting…">Submit</PendingButton>
         <button type="button" className="link" onClick={() => setStep(1)}>← Back</button>
       </fieldset>
