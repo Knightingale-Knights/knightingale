@@ -42,3 +42,26 @@ export async function sendRosterUp(nextMonday: string, send: Sender = sendSms) {
   }
   return out;
 }
+
+/** Sends queued one-off texts (app.sms_outbox), claiming each row first so overlapping runs never double-send. */
+export async function sendOutbox(send: Sender = sendSms, limit = 40) {
+  const out = { sent: 0, dryRun: 0, noPhone: 0, failed: 0, skipped: 0 };
+  const rows = await sql<{ id: number; phone: string | null; body: string }[]>`
+    update app.sms_outbox set status = 'sending'
+     where id in (select id from app.sms_outbox where status = 'queued' order by id limit ${limit} for update skip locked)
+     returning id, phone, body`;
+  for (const r of rows) {
+    const phone = normalizePhone(r.phone);
+    if (!phone) { await sql`update app.sms_outbox set status = 'no_phone' where id = ${r.id}`; out.noPhone++; continue; }
+    if (env.onlyPhone && phone !== normalizePhone(env.onlyPhone)) { await sql`update app.sms_outbox set status = 'queued' where id = ${r.id}`; out.skipped++; continue; }
+    try {
+      const s = await send(phone, r.body);
+      await sql`update app.sms_outbox set status = ${s.dryRun ? "dry_run" : "sent"}, phone = ${phone}, twilio_sid = ${s.sid}, sent_at = now() where id = ${r.id}`;
+      if (s.dryRun) out.dryRun++; else out.sent++;
+    } catch (e) {
+      await sql`update app.sms_outbox set status = 'failed', error = ${String((e as Error).message ?? e)} where id = ${r.id}`;
+      out.failed++;
+    }
+  }
+  return out;
+}

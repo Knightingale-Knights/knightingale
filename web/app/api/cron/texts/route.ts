@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { runTexts } from "@/lib/texts/data";
+import { sendOutbox } from "@/lib/texts/rosterUp";
 import { bearerOk } from "@/lib/texts/auth";
 
 export const dynamic = "force-dynamic";
@@ -9,5 +10,6 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   if (!bearerOk(req, env.cronSecret)) return NextResponse.json({ ok: false }, { status: 401 });
   const summary = await runTexts();
-  return NextResponse.json({ ok: true, mode: env.smsMode, ...summary });
+  const outbox = await sendOutbox();
+  return NextResponse.json({ ok: true, mode: env.smsMode, ...summary, outbox });
 }
