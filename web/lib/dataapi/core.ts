@@ -1,6 +1,7 @@
 // A Bubble-compatible Data API over the app's tables, so Klarra and the other tools that call
 // https://knightingale.com.au/api/1.1/obj/... keep working unchanged once the domain moves to this app.
 import { sql } from "@/lib/db";
+import { withPosition, type Place } from "@/lib/geo";
 import { fieldFor, joinFor, type Field, type Join, type TypeDef } from "./map";
 
 type Tx = typeof sql;
@@ -111,7 +112,12 @@ async function rowIn(t: TypeDef, body: Row) {
   for (const [k, v] of Object.entries(body)) {
     if (SPECIAL.has(k)) continue;
     const f = fieldFor(t, k);
-    if (f) { row[f.column] = await valueIn(f, v); continue; }
+    if (f) {
+      const val = await valueIn(f, v);
+      // Callers (Klarra) often send the address as text only: add its map position so check-in works.
+      row[f.column] = f.kind === "address" ? await withPosition(val as Place | null) : val;
+      continue;
+    }
     const j = joinFor(t, k);
     if (j) { joins.push({ j, ids: (await Promise.all((Array.isArray(v) ? v : v ? [v] : []).map((x) => idFor(x)))).filter((x): x is string => Boolean(x)) }); continue; }
     if (t.table === "users" && k === "email") { row.email = String(v).toLowerCase(); continue; }
