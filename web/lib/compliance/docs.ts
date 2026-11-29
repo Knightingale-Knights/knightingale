@@ -52,7 +52,7 @@ export const DOCS: DocDef<DocKey>[] = [
 
 /** The Account page splits I.D and qualifications into their parts. Same tables, so the office view still sees them. */
 export const ACCOUNT_DOCS: DocDef<AccountDocKey>[] = [
-  { key: "passport", label: "Right to Work", table: "identity_documents", fileCols: ["passport"], uploadCol: "passport", uploadIsArray: false,
+  { key: "passport", label: "Right to Work", table: "identity_documents", fileCols: ["passport", "citizenship"], uploadCol: "passport", uploadIsArray: false,
     expiryCol: null, numberCol: null, numberLabel: null, ai: null, roster: null,
     hint: "A photo of your passport, visa or birth certificate, showing you can work in Australia." },
   { key: "licence", label: "Licence", table: "identity_documents", fileCols: ["license"], uploadCol: "license", uploadIsArray: false,

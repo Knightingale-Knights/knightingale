@@ -32,8 +32,9 @@ export default async function CarerCompliance({ params, searchParams }: { params
     carerDocs(carer, isoDate(new Date())),
     accountDocs(carer, ["insurance", "licence", "passport", "certificate", "ahpra", "covid", "resume"], isoDate(new Date())),
   ]);
-  // Every document in one list, A to Z. Qualification is left out: it is the Certificate and AHPRA files together.
-  const docs = [...main.filter((d) => d.def.key !== "qualification"), ...other].sort((a, b) => a.def.label.localeCompare(b.def.label, "en", { sensitivity: "base" }));
+  // Every document in one list, A to Z. Qualification and Photo ID are left out: they repeat Certificate and AHPRA,
+  // and Right to Work and Licence.
+  const docs = [...main.filter((d) => d.def.key !== "qualification" && d.def.key !== "id"), ...other].sort((a, b) => a.def.label.localeCompare(b.def.label, "en", { sensitivity: "base" }));
   return (
     <div className="shell">
       <TopBar section="/carers" email={staff.email}><CarerTabs on="/compliance" /></TopBar>
