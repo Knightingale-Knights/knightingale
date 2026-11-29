@@ -1,4 +1,4 @@
-// Sunday 5am: last week's and next week's NDIS shifts side by side in a spreadsheet, matched by client, weekday and start
+// Friday 5am: this week's and next week's NDIS shifts side by side in a spreadsheet, matched by client, weekday and start
 // time, so Paul can see at a glance which shifts repeated, which changed carer and which are new or missing.
 import ExcelJS from "exceljs";
 import { sql } from "@/lib/db";
@@ -20,7 +20,7 @@ const side = (s: RosterShift): Side => ({
   weekly: s.weekly,
 });
 
-/** Last week = the 7 days ending today (Sunday); next week = the 7 days from tomorrow (Monday). */
+/** This week = Monday to Sunday of the current week; next week = the 7 days from the coming Monday. */
 export async function compareWeeks(nextMonday: string) {
   const lastMonday = addDays(nextMonday, -7);
   const [last, next, away] = await Promise.all([
@@ -91,7 +91,7 @@ export async function compareWorkbook(c: Awaited<ReturnType<typeof compareWeeks>
     { key: "nt", width: 15 }, { key: "nc", width: 24 },
     { key: "check", width: 18 },
   ];
-  const top = ws.addRow(["", `Last week (${label(c.lastMonday)} - ${label(lastEnd)})`, "", "", `Next week (${label(c.nextMonday)} - ${label(nextEnd)})`, "", ""]);
+  const top = ws.addRow(["", `This week (${label(c.lastMonday)} - ${label(lastEnd)})`, "", "", `Next week (${label(c.nextMonday)} - ${label(nextEnd)})`, "", ""]);
   ws.mergeCells(top.number, 2, top.number, 3);
   ws.mergeCells(top.number, 5, top.number, 6);
   const head = ws.addRow(["Participant", "Time", "Carer", "", "Time", "Carer", "Check"]);

@@ -13,15 +13,15 @@ export const maxDuration = 60;
 
 const PAUL = "paul@knightingale.com.au";
 
-// Sundays at 5am Melbourne: Paul gets last week's and next week's shifts side by side in a spreadsheet.
+// Fridays at 5am Melbourne (an hour after the repeating shifts are made): Paul gets this week's and next week's shifts side by side in a spreadsheet.
 export async function GET(req: Request) {
   // The cron, or an admin opening this address while signed in (sends it now, for a test run).
   const admin = !bearerOk(req, env.cronSecret) && (await currentStaff());
   if (!bearerOk(req, env.cronSecret) && !admin) return NextResponse.json({ ok: false }, { status: 401 });
   const forced = Boolean(admin) || new URL(req.url).searchParams.has("now");
   const today = isoDate(new Date());
-  const sunday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
-  if (!forced && (!isMelbourneHour(5) || !sunday)) return NextResponse.json({ ok: true, skipped: "not Sunday 5am Melbourne" });
+  const friday = new Date(`${today}T00:00:00Z`).getUTCDay() === 5;
+  if (!forced && (!isMelbourneHour(5) || !friday)) return NextResponse.json({ ok: true, skipped: "not Friday 5am Melbourne" });
   if (!env.automationsLive) return NextResponse.json({ ok: true, sent: false, mode: "dry" });
 
   // Next week starts on the coming Monday.
@@ -31,9 +31,9 @@ export async function GET(req: Request) {
   const s = summary(c.rows);
   const file = await compareWorkbook(c);
   const lines = [
-    "Last week's and next week's NDIS shifts are side by side in the attached spreadsheet, grouped by day.",
+    "This week's and next week's NDIS shifts are side by side in the attached spreadsheet, grouped by day.",
     "",
-    `Same as last week: ${s.same}`,
+    `Same as this week: ${s.same}`,
     `Carer changed: ${s.carer}`,
     `Time changed: ${s.time}`,
     `New next week: ${s.added}`,
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
   ];
   await sendPlainEmail({
     to: PAUL,
-    subject: `NDIS shifts: last week vs next week (${s.carer + s.time + s.added + s.gone + s.open + s.away} to check)`,
+    subject: `NDIS shifts: this week vs next week (${s.carer + s.time + s.added + s.gone + s.open + s.away} to check)`,
     text: lines.join("\n"),
     attachments: [{ Name: `NDIS shifts week of ${nextMonday}.xlsx`, Content: file.toString("base64"), ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }],
   });
