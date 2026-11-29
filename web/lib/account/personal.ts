@@ -1,6 +1,6 @@
 // Personal Details on the carer Account page. Carers edit their own; changing the email also changes their sign-in.
 import { sql } from "@/lib/db";
-import { env } from "@/lib/env";
+import { geocode } from "@/lib/geo";
 import { normalizePhone } from "@/lib/texts/rules";
 import { addDays } from "@/lib/roster/rules";
 import { fromDay } from "@/lib/roster/queries";
@@ -25,19 +25,6 @@ export async function personalDetails(id: string): Promise<Personal> {
 }
 
 const clean = (v: string, n: number) => v.trim().replace(/\s+/g, " ").slice(0, n);
-
-/** Finds the address on Google, so the map and travel distances keep working. Best effort. */
-async function geocode(address: string): Promise<{ lat: number; lng: number } | null> {
-  if (!env.googleMapsKey) return null;
-  try {
-    const u = `https://maps.googleapis.com/maps/api/geocode/json?region=au&address=${encodeURIComponent(address)}&key=${env.googleMapsKey}`;
-    const j = await (await fetch(u, { signal: AbortSignal.timeout(8000) })).json();
-    const loc = j?.results?.[0]?.geometry?.location;
-    return typeof loc?.lat === "number" && typeof loc?.lng === "number" ? { lat: loc.lat, lng: loc.lng } : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Moves the person's sign-in to a new email. Returns false if Supabase refused. */
 async function moveSignIn(oldEmail: string, newEmail: string) {
