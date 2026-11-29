@@ -8,6 +8,10 @@
       "schedule": "* * * * *"
     },
     {
+      "path": "/api/cron/roster-up",
+      "schedule": "0 7,8 * * 0"
+    },
+    {
       "path": "/api/cron/shift-conflicts",
       "schedule": "15 19 * * 5"
     },
