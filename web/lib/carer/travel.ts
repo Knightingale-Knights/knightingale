@@ -42,6 +42,7 @@ export async function addTravel(carer: string, shiftId: string, from: string, to
   const b = to.trim().slice(0, 300);
   if (a.length < 3 || b.length < 3) throw new TravelError("Enter where you travelled from and to.");
   const s = await ownNdisShift(carer, shiftId, now);
+  if (await shiftInvoiced(shiftId)) throw new TravelError("This shift has been invoiced, so travel can't be added. Please contact the office.");
   let distance: number;
   try {
     distance = await (km ?? drivingKm)(a, b);
@@ -59,6 +60,13 @@ export async function addTravel(carer: string, shiftId: string, from: string, to
     await tx`insert into app.shifts_travel (shifts_id, shift_logs_id) values (${shiftId}, ${row.id}) on conflict do nothing`;
     return { id: row.id, km: distance };
   });
+}
+
+/** Whether the shift is on an invoice yet. Once it is, carers can't add travel to it. */
+export async function shiftInvoiced(shiftId: string) {
+  const [r] = await sql<{ invoiced: boolean }[]>`
+    select (coalesce(invoiced, false) or invoice is not null) as invoiced from app.shifts where id = ${shiftId}`;
+  return Boolean(r?.invoiced);
 }
 
 /** A carer can remove their own travel log until it has been invoiced. */

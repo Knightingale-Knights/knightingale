@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CarerShift } from "@/lib/carer/data";
 import { NOTE_CLOSED, noteOpen, onShiftDay } from "@/lib/carer/rules";
-import { shiftReceipts, shiftTravel } from "@/lib/carer/travel";
+import { shiftInvoiced, shiftReceipts, shiftTravel } from "@/lib/carer/travel";
 import { carerAgreementAction, carerIntakeAction, incidentAction, removeReceiptAction, removeTravelAction, requestSummaryAction, travelAction } from "./actions";
 import { ReceiptDrop } from "./extras";
 import { TripPlanner } from "./TripPlanner";
@@ -177,12 +177,12 @@ async function Section({ s, day, tab, first, email, msgs }: { s: CarerShift; day
 
   if (tab === "trip") {
     if (!onDay) return <p className="hint">Trips can be added on the day of the shift.</p>;
-    const travel = await shiftTravel(s.id);
+    const [travel, invoiced] = await Promise.all([shiftTravel(s.id), shiftInvoiced(s.id)]);
     return (
       <>
         {msgs.xerror && <p className="banner error">{msgs.xerror}</p>}
         {msgs.travel && <p className="banner ok">Trip added.</p>}
-        <TripPlanner shiftId={s.id} to={s.address_text ?? ""} mapsKey={process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY || ""} />
+        {invoiced ? <p className="hint">This shift has been invoiced, so travel can&apos;t be added. Please contact the office.</p> : <TripPlanner shiftId={s.id} to={s.address_text ?? ""} mapsKey={process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY || ""} />}
         {travel.length > 0 && (
           <>
             <h3>Trips on this shift</h3>
