@@ -182,7 +182,7 @@ async function Section({ s, day, tab, first, email, msgs }: { s: CarerShift; day
       <>
         {msgs.xerror && <p className="banner error">{msgs.xerror}</p>}
         {msgs.travel && <p className="banner ok">Trip added.</p>}
-        {invoiced ? <p className="hint">This shift has been invoiced, so travel can&apos;t be added. Please contact the office.</p> : <TripPlanner shiftId={s.id} to={s.address_text ?? ""} mapsKey={process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY || ""} />}
+        {invoiced ? <p className="hint">I&apos;m sorry, you can no longer add travel to this shift as it has already been invoiced. Sorry!</p> : <TripPlanner shiftId={s.id} to={s.address_text ?? ""} mapsKey={process.env.GOOGLE_MAPS_BROWSER_KEY || process.env.GOOGLE_MAPS_API_KEY || ""} />}
         {travel.length > 0 && (
           <>
             <h3>Trips on this shift</h3>

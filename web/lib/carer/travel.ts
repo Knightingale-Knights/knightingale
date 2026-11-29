@@ -42,7 +42,7 @@ export async function addTravel(carer: string, shiftId: string, from: string, to
   const b = to.trim().slice(0, 300);
   if (a.length < 3 || b.length < 3) throw new TravelError("Enter where you travelled from and to.");
   const s = await ownNdisShift(carer, shiftId, now);
-  if (await shiftInvoiced(shiftId)) throw new TravelError("This shift has been invoiced, so travel can't be added. Please contact the office.");
+  if (await shiftInvoiced(shiftId)) throw new TravelError("I'm sorry, you can no longer add travel to this shift as it has already been invoiced. Sorry!");
   let distance: number;
   try {
     distance = await (km ?? drivingKm)(a, b);
