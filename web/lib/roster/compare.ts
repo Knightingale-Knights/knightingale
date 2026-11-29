@@ -1,12 +1,13 @@
 // Sunday 5am: last week's and next week's NDIS shifts side by side in a spreadsheet, matched by client, weekday and start
 // time, so Paul can see at a glance which shifts repeated, which changed carer and which are new or missing.
 import ExcelJS from "exceljs";
+import { sql } from "@/lib/db";
 import { rangeShifts, type RosterShift } from "./queries";
 import { addDays, clockLabel } from "./rules";
 
 type Side = { time: string; carer: string; weekly: boolean } | null;
 export type CompareRow = { weekday: number; day: string; client: string; start: number; last: Side; next: Side; check: Check };
-type Check = "Same" | "Carer changed" | "Time changed" | "New next week" | "Not on next week" | "No carer yet";
+type Check = "Same" | "Carer changed" | "Time changed" | "New next week" | "Not on next week" | "No carer yet" | "Carer away";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const weekdayOf = (day: string) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
@@ -22,10 +23,15 @@ const side = (s: RosterShift): Side => ({
 /** Last week = the 7 days ending today (Sunday); next week = the 7 days from tomorrow (Monday). */
 export async function compareWeeks(nextMonday: string) {
   const lastMonday = addDays(nextMonday, -7);
-  const [last, next] = await Promise.all([
+  const [last, next, away] = await Promise.all([
     rangeShifts(lastMonday, nextMonday, {}),
     rangeShifts(nextMonday, addDays(nextMonday, 7), {}),
+    sql<{ carer: string; from_day: string; to_day: string }[]>`
+      select carer::text as carer, to_char(from_day, 'YYYY-MM-DD') as from_day, to_char(to_day, 'YYYY-MM-DD') as to_day
+        from app.carer_away where to_day >= ${nextMonday} and from_day < ${addDays(nextMonday, 7)}`,
   ]);
+  // Booked while they've told us they're away (holiday or sick) comes before any other check.
+  const isAway = (b: RosterShift) => Boolean(b.carer && away.some((a) => a.carer === String(b.carer) && b.day >= a.from_day && b.day <= a.to_day));
   const live = (l: RosterShift[]) => l.filter((s) => !s.cancelled && s.kind === "ndis");
   const key = (s: RosterShift) => `${weekdayOf(s.day)}|${clientOf(s)}|${s.kind}`;
 
@@ -43,6 +49,7 @@ export async function compareWeeks(nextMonday: string) {
     const l = side(a);
     const n = b ? side(b) : null;
     const check: Check = !b ? "Not on next week"
+      : isAway(b) ? "Carer away"
       : !b.carer ? "No carer yet"
       : l!.time !== n!.time ? "Time changed"
       : a.carer !== b.carer ? "Carer changed"
@@ -51,7 +58,7 @@ export async function compareWeeks(nextMonday: string) {
   }
   for (const list of pool.values()) {
     for (const b of list) {
-      rows.push({ weekday: weekdayOf(b.day), day: b.day, client: clientOf(b), start: b.start_time ?? 0, last: null, next: side(b), check: b.carer ? "New next week" : "No carer yet" });
+      rows.push({ weekday: weekdayOf(b.day), day: b.day, client: clientOf(b), start: b.start_time ?? 0, last: null, next: side(b), check: isAway(b) ? "Carer away" : b.carer ? "New next week" : "No carer yet" });
     }
   }
   rows.sort((x, y) => x.weekday - y.weekday || x.start - y.start || x.client.localeCompare(y.client));
@@ -64,6 +71,7 @@ const FILL: Partial<Record<Check, string>> = {
   "New next week": "FFDCEBDD",
   "Not on next week": "FFF3D1CF",
   "No carer yet": "FFF3D1CF",
+  "Carer away": "FFF3D1CF",
 };
 
 /** One sheet: a header band per day, then each shift with last week on the left and next week on the right. */
@@ -113,7 +121,7 @@ export async function compareWorkbook(c: Awaited<ReturnType<typeof compareWeeks>
     ]);
     const fill = FILL[r.check];
     if (fill) row.getCell(7).fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
-    if (r.check === "Carer changed") row.getCell(6).font = { bold: true };
+    if (r.check === "Carer changed" || r.check === "Carer away") row.getCell(6).font = { bold: true };
     if (r.check === "Time changed") row.getCell(5).font = { bold: true };
     row.eachCell((cell, col) => { if (col !== 4) cell.border = { bottom: { style: "thin", color: { argb: "FFE3E1DB" } } }; });
   }
@@ -123,5 +131,5 @@ export async function compareWorkbook(c: Awaited<ReturnType<typeof compareWeeks>
 
 export function summary(rows: CompareRow[]) {
   const n = (k: Check) => rows.filter((r) => r.check === k).length;
-  return { same: n("Same"), carer: n("Carer changed"), time: n("Time changed"), added: n("New next week"), gone: n("Not on next week"), open: n("No carer yet") };
+  return { same: n("Same"), carer: n("Carer changed"), time: n("Time changed"), added: n("New next week"), gone: n("Not on next week"), open: n("No carer yet"), away: n("Carer away") };
 }

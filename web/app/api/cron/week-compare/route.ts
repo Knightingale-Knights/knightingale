@@ -39,14 +39,15 @@ export async function GET(req: Request) {
     `New next week: ${s.added}`,
     `Not on next week: ${s.gone}`,
     `No carer yet: ${s.open}`,
+    `Carer away: ${s.away}`,
     "",
-    "Changes are highlighted in the Check column (orange: changed, green: new, red: missing or no carer).",
+    "Changes are highlighted in the Check column (orange: changed, green: new, red: missing, no carer or carer away).",
     "",
     "Roster: https://knightingale.com.au/roster",
   ];
   await sendPlainEmail({
     to: PAUL,
-    subject: `NDIS shifts: last week vs next week (${s.carer + s.time + s.added + s.gone + s.open} to check)`,
+    subject: `NDIS shifts: last week vs next week (${s.carer + s.time + s.added + s.gone + s.open + s.away} to check)`,
     text: lines.join("\n"),
     attachments: [{ Name: `NDIS shifts week of ${nextMonday}.xlsx`, Content: file.toString("base64"), ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }],
   });
