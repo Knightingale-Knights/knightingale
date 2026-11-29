@@ -89,3 +89,21 @@ export async function resendInvoiceAction(form: FormData) {
   revalidatePath("/invoicing");
   redirect(dest);
 }
+
+/** Takes a line off the invoice preview for good: the shift or travel is marked as dealt with, so it is never billed. */
+export async function removeInvoiceLineAction(form: FormData) {
+  await requireStaff();
+  const id = str(form, "id");
+  const line = str(form, "line");
+  const params = { tab: str(form, "kind"), target: str(form, "target"), through: str(form, "through") };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect(back({ ...params, error: "That line couldn't be found." }));
+  if (line === "travel") {
+    await sql`update app.shift_logs set invoiced = true, updated_at = now() where id = ${id}
+               and not exists (select 1 from app.invoice_travel x where x.shift_log_id = ${id})`;
+  } else {
+    await sql`update app.shifts set invoiced = true, needs_invoice = false, updated_at = now() where id = ${id}
+               and not exists (select 1 from app.invoice_shifts x where x.shift_id = ${id})`;
+  }
+  revalidatePath("/invoicing");
+  redirect(back({ ...params, msg: line === "travel" ? "Travel removed. It won't be invoiced." : "Shift removed. It won't be invoiced." }));
+}

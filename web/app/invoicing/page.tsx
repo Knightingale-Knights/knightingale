@@ -9,7 +9,7 @@ import {
 } from "@/lib/invoicing/rules";
 import { TopBar } from "@/components/TopBar";
 import { AutoForm } from "./AutoForm";
-import { createInvoiceAction, resendInvoiceAction, sendWintringhamAction, setInvoiceStateAction } from "./actions";
+import { createInvoiceAction, removeInvoiceLineAction, resendInvoiceAction, sendWintringhamAction, setInvoiceStateAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +48,7 @@ export default async function Invoicing({ searchParams }: { searchParams: Promis
         )}
         {sp.sent && <p className="banner ok">Sent {sp.sent} rows to Wintringham.</p>}
         {sp.resent && <p className="banner ok">Invoice emailed to {sp.resent}.</p>}
+        {sp.msg && <p className="banner ok">{sp.msg}</p>}
         {sp.warn && <p className="banner warn">{sp.warn}</p>}
         {sp.error && <p className="banner error">{sp.error}</p>}
 
@@ -155,7 +156,7 @@ async function Preview({
         <thead>
           <tr>
             <th>Date</th><th>Time</th><th>Carer</th><th>{residential ? "Role" : "NDIS item"}</th>
-            <th className="num">Hours</th><th className="num">Rate</th><th className="num">Amount</th>
+            <th className="num">Hours</th><th className="num">Rate</th><th className="num">Amount</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -168,6 +169,7 @@ async function Preview({
               <td className="num">{Number(s.hours ?? 0).toFixed(2)}</td>
               <td className="num">{money(s.rate)}</td>
               <td className="num">{money((s.hours ?? 0) * (s.rate ?? 0))}</td>
+              <td className="actions"><RemoveLine line="shift" id={s.id} kind={kind} target={target} through={through} /></td>
             </tr>
           ))}
           {travel.map((t) => (
@@ -175,6 +177,7 @@ async function Preview({
               <td>{lineDate(t.date)}</td><td>Travel</td><td>{t.carer_first}</td><td>{travelItem.get(t.id)?.no ?? "Choose below"}</td>
               <td className="num">{Number(t.distance ?? 0).toFixed(1)} km</td><td className="num">{money(1)}</td>
               <td className="num">{money(t.distance)}</td>
+              <td className="actions"><RemoveLine line="travel" id={t.id} kind={kind} target={target} through={through} /></td>
             </tr>
           ))}
         </tbody>
@@ -203,6 +206,22 @@ async function Preview({
         <button type="submit">Create and send invoice for {money(sum.amount)}</button>
       </form>
     </>
+  );
+}
+
+function RemoveLine({ line, id, kind, target, through }: { line: "shift" | "travel"; id: string; kind: string; target: string; through: string }) {
+  return (
+    <details className="confirm">
+      <summary aria-label="Remove line">✕</summary>
+      <form action={removeInvoiceLineAction}>
+        <input type="hidden" name="line" value={line} />
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="kind" value={kind} />
+        <input type="hidden" name="target" value={target} />
+        <input type="hidden" name="through" value={through} />
+        <button className="link danger">Remove. It won&apos;t be invoiced</button>
+      </form>
+    </details>
   );
 }
 
