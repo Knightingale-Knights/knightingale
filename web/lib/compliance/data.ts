@@ -302,7 +302,7 @@ export async function isRenewal(carer: string, key: string, today: string, withi
   const d = DOCS.find((x) => x.key === key);
   if (!d?.expiryCol) return false;
   const [r] = await sql<{ active: boolean; expiry: string | null }[]>`
-    select coalesce(u.active, false) as active,
+    select (u.account_type = 'carer' and coalesce(u.active, false) and coalesce(u.account_status, false)) as active,
            (select ${melb(`t.${d.expiryCol}`)} from app.${id(d.table)} t where t.carer = u.id order by t.created_at desc limit 1) as expiry
       from app.users u where u.id = ${carer}`;
   if (!r?.active || !r.expiry) return false;
