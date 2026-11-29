@@ -160,6 +160,21 @@ function ShiftCard({ s, keep }: { s: SheetShift; keep: { from: string; to: strin
       <p className="actual">{actual}</p>
       <p className="planned">{clockLabel(s.start_time)} – {clockLabel(s.end_time)} · {hrs(s.hours)}</p>
       <p className="planned">Travel: {s.travel_km ? `${Number(s.travel_km.toFixed(1))} km` : "–"}{s.receipts ? ` · Receipts ${money(s.receipts)}` : ""}</p>
+      {s.trips.length > 0 && (
+        <ul className="planned sheet-trips">
+          {s.trips.map((t, i) => <li key={i}>{t.from || "?"} → {t.to || "?"} · {Number(t.km.toFixed(1))} km</li>)}
+        </ul>
+      )}
+      {(s.receipt_files.length > 0 || s.old_receipts.length > 0) && (
+        <ul className="planned sheet-receipts">
+          {s.receipt_files.map((f) => (
+            <li key={f.id}><a href={`/receipts/${f.id}`} target="_blank" rel="noreferrer">{f.name}</a>{f.total != null ? ` · ${money(f.total)}` : ""}</li>
+          ))}
+          {s.old_receipts.map((u, i) => (
+            <li key={u}><a href={u.startsWith("//") ? `https:${u}` : u} target="_blank" rel="noreferrer">Receipt {s.receipt_files.length + i + 1}</a></li>
+          ))}
+        </ul>
+      )}
       <Link href={`/roster?${new URLSearchParams({ mode: "day", date: s.day, edit: s.id })}`} className="button secondary">Edit</Link>
     </div>
   );
