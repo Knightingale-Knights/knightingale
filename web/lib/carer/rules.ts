@@ -3,7 +3,7 @@
 
 export const RADIUS_M = 500; // must be within this distance of the shift address
 export const MAX_ACCURACY_M = 500; // phone location must be at least this precise
-export const CHECK_IN_EARLY_MS = 30 * 60_000; // can check in from 30 min before the start until the end
+export const CHECK_IN_EARLY_MS = 60 * 60_000; // can check in from 1 hour before the start until the end
 export const CHECK_OUT_LATE_MS = 24 * 3600_000; // can check out up to 24h after the end
 
 const EARTH_RADIUS_M = 6371008.8;
@@ -82,7 +82,7 @@ export function parseModelJson(text: string): Record<string, unknown> | null {
   return null;
 }
 
-export const POPUP_IN_BEFORE_MS = 30 * 60_000; // the check-in popup shows from 30 min before the start...
+export const POPUP_IN_BEFORE_MS = 60 * 60_000; // the check-in popup shows from 1 hour before the start...
 export const POPUP_OUT_BEFORE_MS = 15 * 60_000; // ...and the check-out popup from 15 min before the end
 
 /** Which check the app should prompt for right now: "in", "out" or null. Aged care check-outs are automatic. */
@@ -95,7 +95,7 @@ export function dueCheck(s: ShiftForCheck & { kind: "ndis" | "residential" }, no
   return null;
 }
 
-/** Which check button the shift card shows: check in from 30 min before the start until the end; check out (NDIS only) once checked in. */
+/** Which check button the shift card shows: check in from 1 hour before the start until the end; check out (NDIS only) once checked in. */
 export function checkButton(s: ShiftForCheck & { kind: "ndis" | "residential" }, now = Date.now()): "in" | "out" | null {
   if (s.cancelled || !s.start_at || !s.end_at) return null;
   if (!s.attend_start) return now >= s.start_at.getTime() - CHECK_IN_EARLY_MS && now <= s.end_at.getTime() ? "in" : null;

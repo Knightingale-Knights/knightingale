@@ -16,8 +16,8 @@ describe("distance", () => {
 
 describe("check in and out", () => {
   it("allows checking in nearby, from 2h before to 6h after the start", () => {
-    expect(assertCanCheck("in", shift(), here, at(start, -30))).toBe(0);
-    expect(() => assertCanCheck("in", shift(), here, at(start, -31))).toThrow(/too early/);
+    expect(assertCanCheck("in", shift(), here, at(start, -60))).toBe(0);
+    expect(() => assertCanCheck("in", shift(), here, at(start, -61))).toThrow(/too early/);
     expect(assertCanCheck("in", shift(), here, at(end, 0))).toBe(0);
     expect(() => assertCanCheck("in", shift(), here, at(end, 1))).toThrow(/too late/);
   });
@@ -55,9 +55,9 @@ describe("progress note fields", () => {
 describe("dueCheck", () => {
   const H = 3_600_000;
   const base = { start_at: new Date(10 * H), end_at: new Date(14 * H), cancelled: false, attend_start: null, attend_end: null, address: null, kind: "ndis" as const };
-  it("prompts check in from 30 minutes before the start until the end", () => {
-    expect(dueCheck(base, 9 * H)).toBeNull();
-    expect(dueCheck(base, 9.5 * H)).toBe("in");
+  it("prompts check in from 1 hour before the start until the end", () => {
+    expect(dueCheck(base, 8.9 * H)).toBeNull();
+    expect(dueCheck(base, 9 * H)).toBe("in");
     expect(dueCheck(base, 14 * H)).toBe("in");
     expect(dueCheck(base, 14 * H + 1)).toBeNull();
   });
@@ -74,9 +74,9 @@ describe("dueCheck", () => {
 describe("checkButton", () => {
   const H = 3_600_000;
   const base = { start_at: new Date(10 * H), end_at: new Date(14 * H), cancelled: false, attend_start: null, attend_end: null, address: null, kind: "ndis" as const };
-  it("shows check in from 30 minutes before the start until the end", () => {
-    expect(checkButton(base, 9.4 * H)).toBeNull();
-    expect(checkButton(base, 9.5 * H)).toBe("in");
+  it("shows check in from 1 hour before the start until the end", () => {
+    expect(checkButton(base, 8.9 * H)).toBeNull();
+    expect(checkButton(base, 9 * H)).toBe("in");
     expect(checkButton(base, 14 * H)).toBe("in");
     expect(checkButton(base, 14 * H + 1)).toBeNull();
   });
