@@ -82,7 +82,7 @@ export async function uploadDocAction(f: FormData): Promise<DocResult> {
   try {
     // Only renewals of expired or expiring documents by active carers email the office.
     const renewal = await isRenewal(carer, key, isoDate(new Date()));
-    const r = await uploadDoc(carer, key, { name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, me.id, isoDate(new Date()));
+    const r = await uploadDoc(carer, key, { name: file.name, type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, me.id, isoDate(new Date()), undefined, me.role === "admin");
     revalidatePath(pathFor(me.role, carer));
     revalidatePath("/carer/account", "layout");
     revalidatePath("/join/[step]", "page");
@@ -95,6 +95,10 @@ export async function uploadDocAction(f: FormData): Promise<DocResult> {
       return title ?? `${label} (${file.name})`;
     };
     const tell = async (outcome: string, detail: string) => (me.role === "admin" || !renewal ? undefined : tellOffice(carer, r.fileId, await named(), outcome, detail));
+    // The office's uploads are accepted as they are, whatever the reading says.
+    if (me.role === "admin") {
+      return { ok: true, message: `${label} saved.${r.expiry ? ` ${r.status === "expired" ? "Expired" : "Expires"} ${auDate(r.expiry)}.` : ""}` };
+    }
     if (r.reading?.reason === "document_type_mismatch") {
       await tell("Rejected", `Not a ${label} document${r.reading.mismatchReason ? `: ${r.reading.mismatchReason}` : "."}`);
       return { ok: false, message: `Saved, but this doesn't look like a ${label} document${r.reading.mismatchReason ? `: ${r.reading.mismatchReason}` : "."} The office will check it.` };

@@ -74,7 +74,7 @@ export type UploadResult = { status: Status; expiry: string | null; reading: Exp
 /** Keeps the file, reads its expiry where that can be done, and records it as the carer's current document. */
 export async function uploadDoc(
   carer: string, key: DocKey | AccountDocKey, file: { name: string; type: string; bytes: Buffer }, by: string, today: string,
-  read: typeof readExpiry = readExpiry,
+  read: typeof readExpiry = readExpiry, trusted = false,
 ): Promise<UploadResult> {
   const d = docDef(key);
   if (!d || !d.uploadCol || d.table === "users") throw new DocError("That document can't be uploaded.");
@@ -82,7 +82,8 @@ export async function uploadDoc(
   if (!file.bytes.length) throw new DocError("That file is empty.");
   if (file.bytes.length > MAX_DOC_BYTES) throw new DocError("That file is too big. Please take a photo instead.");
   const reading = d.ai ? await read(file.bytes, file.type, d.ai.label, d.ai.fallbackMonths, today, d.ai.fromIssueOnly ?? false, d.numberLabel) : null;
-  if (d.mustMatch && reading?.reason === "document_type_mismatch") {
+  // The office's own uploads are always accepted; only carers' uploads are checked against the document type.
+  if (!trusted && d.mustMatch && reading?.reason === "document_type_mismatch") {
     throw new DocError(`This doesn't look like the right document${reading.mismatchReason ? ` (${reading.mismatchReason.replace(/\.$/, "")})` : ""}. Please upload ${d.mustMatch}.`);
   }
   const name = (file.name || d.label).replace(/[^\w.\- ]+/g, "_").slice(0, 120);
