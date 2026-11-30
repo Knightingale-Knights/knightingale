@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { fromDay } from "@/lib/roster/queries";
 import { ACCOUNT_DOCS, DOCS, docDef, statusOf, type AccountDocKey, type DocDef, type DocKey, type Status } from "./docs";
 import { readExpiry, type ExpiryReading } from "./expiryReader";
+import { docExamples } from "./examples";
 
 type Tx = typeof sql;
 export class DocError extends Error {}
@@ -81,7 +82,8 @@ export async function uploadDoc(
   if (!DOC_TYPES.includes(file.type)) throw new DocError("Upload a photo or a PDF.");
   if (!file.bytes.length) throw new DocError("That file is empty.");
   if (file.bytes.length > MAX_DOC_BYTES) throw new DocError("That file is too big. Please take a photo instead.");
-  const reading = d.ai ? await read(file.bytes, file.type, d.ai.label, d.ai.fallbackMonths, today, d.ai.fromIssueOnly ?? false, d.numberLabel) : null;
+  const examples = d.ai && d.mustMatch ? await docExamples(d.key).catch(() => []) : [];
+  const reading = d.ai ? await read(file.bytes, file.type, d.ai.label, d.ai.fallbackMonths, today, d.ai.fromIssueOnly ?? false, d.numberLabel, examples) : null;
   // The office's own uploads are always accepted; only carers' uploads are checked against the document type.
   if (!trusted && d.mustMatch && reading?.reason === "document_type_mismatch") {
     throw new DocError(`This doesn't look like the right document${reading.mismatchReason ? ` (${reading.mismatchReason.replace(/\.$/, "")})` : ""}. Please upload ${d.mustMatch}.`);

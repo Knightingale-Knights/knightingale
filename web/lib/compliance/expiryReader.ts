@@ -2,6 +2,7 @@
 // The tool, rules and prompt are copied from the onboarding repo (api/extract-expiry.js) so results match Bubble's CPR check.
 /* eslint-disable */
 import { callTool } from "@/lib/ai/tool";
+import type { DocExample } from "./examples";
 
 export const DISALLOWED_CPR_PROVIDERS = ['National CPR Foundation', 'NationalCPRFoundation', 'NCPRF'];
 
@@ -89,19 +90,34 @@ const empty: ExpiryReading = {
 
 /** Same decisions as the onboarding endpoint, minus the Bubble write. Null when no API key is set. */
 /** fromIssueOnly: the expiry is always the issue date plus fallbackMonths (flu: 12 months after it was given), never a printed date. */
-export async function readExpiry(bytes: Buffer, mime: string, documentLabel: string, fallbackMonths: number | null, today: string, fromIssueOnly = false, numberLabel: string | null = null): Promise<ExpiryReading | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+/** Claude content block for a file, trusting the file's own bytes over its label (a PNG named .jpg is refused by Claude). */
+function block(bytes: Buffer, mime: string) {
   const data = bytes.toString("base64");
-  // Trust the file's own bytes over its label (a PNG named .jpg is refused by Claude).
   const sniff = bytes.subarray(0, 4).toString("hex");
   if (mime !== "application/pdf") mime = sniff.startsWith("89504e47") ? "image/png" : sniff.startsWith("ffd8ff") ? "image/jpeg"
     : sniff.startsWith("47494638") ? "image/gif" : bytes.subarray(8, 12).toString("ascii") === "WEBP" ? "image/webp" : mime;
-  const docBlock = mime === "application/pdf"
+  return mime === "application/pdf"
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
     : { type: "image", source: { type: "base64", media_type: mime, data } };
+}
+
+/** examples: reference documents of this type (accepted) and look-alikes that are not accepted, to compare against. */
+export async function readExpiry(bytes: Buffer, mime: string, documentLabel: string, fallbackMonths: number | null, today: string, fromIssueOnly = false, numberLabel: string | null = null, examples: DocExample[] = []): Promise<ExpiryReading | null> {
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  const docBlock = block(bytes, mime);
+  // Reference examples first, clearly labelled, then the uploaded document. They belong to other people:
+  // only compare the kind of document against them, never take names, numbers or dates from them.
+  const exampleBlocks = examples.length ? [
+    { type: "text", text: `REFERENCE EXAMPLES for "${documentLabel}". They show other people's documents: use them only to judge what kind of document is acceptable. Never take names, numbers or dates from them.` },
+    ...examples.flatMap((e, i) => [
+      { type: "text", text: `Reference ${i + 1}: ${e.accepted ? "ACCEPTED, this is the right kind of document" : "NOT ACCEPTED, this is the wrong kind of document"}. ${e.note}` },
+      block(e.bytes, e.mime),
+    ]),
+    { type: "text", text: "THE UPLOADED DOCUMENT TO CHECK (compare it to the references above; it must be the same kind of document as the ACCEPTED ones):" },
+  ] : [];
   const numberNote = numberLabel ? `\n\nAlso report the ${numberLabel} printed on the document in document_number, copied exactly.` : "";
   try {
-    const r = await callTool<Record<string, any>>({ tool: TOOL, content: [docBlock], prompt: promptFor(documentLabel) + numberNote, maxTokens: 1500 });
+    const r = await callTool<Record<string, any>>({ tool: TOOL, content: [...exampleBlocks, docBlock], prompt: promptFor(documentLabel) + numberNote, maxTokens: 1500 });
     if (!r.ok) return { ...empty, reason: r.reason };
     return decide(r.input, fallbackMonths, today, fromIssueOnly);
   } catch (e) {

@@ -72,8 +72,9 @@ export const ACCOUNT_DOCS: DocDef<AccountDocKey>[] = [
     hint: "Your COVID-19 digital certificate. One certificate lists every dose, including boosters." },
   { key: "ahpra", label: "AHPRA", table: "qualifications", fileCols: ["ahpra[]"], uploadCol: "ahpra", uploadIsArray: true,
     expiryCol: "expiry", numberCol: "registration_number", numberLabel: "AHPRA registration number",
-    ai: { label: "AHPRA registration (certificate of registration or a screenshot of the public register). The expiry is the registration expiry date", fallbackMonths: null }, roster: null,
-    hint: "Your AHPRA registration (a screenshot of the public register is fine) and your registration number." },
+    ai: { label: "Official AHPRA certificate of registration: the certificate issued by the Nursing and Midwifery Board / Ahpra that says \"This is to certify that [name] is a registered Nurse\", with the division (registered or enrolled nurse), a registration number starting NMW and a \"Registration expiry\" date. A photo or screenshot of that certificate is fine. Anything else is the wrong document, even if it is from Ahpra: a tax invoice or receipt, a renewal or approval email, a screenshot of an email or of the public register, or a letter. The expiry is the registration expiry date", fallbackMonths: null },
+    mustMatch: "your official AHPRA certificate of registration (download it from your Ahpra portal)", roster: null,
+    hint: "Your official AHPRA certificate of registration (download it from your Ahpra portal) and your registration number." },
 ];
 
 export const docDef = (k: string) => DOCS.find((d) => d.key === k) ?? ACCOUNT_DOCS.find((d) => d.key === k) ?? null;
