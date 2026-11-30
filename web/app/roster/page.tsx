@@ -344,7 +344,6 @@ function ShiftForm({
         </label>
         {!ndis && <label>Supervisor<input name="supervisor" defaultValue={shift?.supervisor ?? ""} /></label>}
         <label>Notes<textarea name="notes" rows={2} defaultValue={shift?.notes ?? ""} /></label>
-        {!shift && !ndis && <label>Repeat weekly until (optional)<input type="date" name="repeat_until" /></label>}
         {ndis && (
           <label>Repeat
             <input type="hidden" name="repeat_shown" value="1" />
