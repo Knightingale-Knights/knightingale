@@ -17,6 +17,7 @@ export type CarerShift = {
   notes: string | null; cancelled: boolean; attend_start: Date | null; attend_end: Date | null;
   note_id: string | null; note_submitted: boolean;
   participant: string | null; participant_name: string | null; wage: number | null; has_logins: boolean;
+  travel_km: number;
 };
 
 const shiftSelect = () => sql`
@@ -26,7 +27,9 @@ const shiftSelect = () => sql`
   s.address->>'address' as address_text, s.address, s.notes, coalesce(s.cancelled, false) as cancelled,
   s.attend_start, s.attend_end, n.id as note_id, (coalesce(n.submit, false) or coalesce(length(trim(n.summary)), 0) > 0) as note_submitted,
   s.participant, nullif(trim(concat_ws(' ', p.first_name, p.last_name)), '') as participant_name, s.wage::float8 as wage,
-  exists (select 1 from app.location_logins ll where ll.location = s.location) as has_logins`;
+  exists (select 1 from app.location_logins ll where ll.location = s.location) as has_logins,
+  coalesce((select sum(coalesce(tl.distance, 0)) from app.shift_logs tl
+             where tl.shift = s.id or exists (select 1 from app.shifts_travel t where t.shifts_id = s.id and t.shift_logs_id = tl.id)), 0)::float8 as travel_km`;
 
 const shiftJoins = () => sql`
   left join app.users p on p.id = s.participant

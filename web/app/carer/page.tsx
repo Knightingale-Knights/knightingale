@@ -1,3 +1,4 @@
+import { TRAVEL_RATE } from "@/lib/invoicing/rules";
 import Link from "next/link";
 import { requireCarer } from "@/lib/auth";
 import { myLeecareLogins, myShifts, myShiftsBetween, type CarerShift, type LeecareLogin } from "@/lib/carer/data";
@@ -144,6 +145,7 @@ function ShiftCard({ s, day, now, unread = 0, appts = 0 }: { s: CarerShift; day:
       {status(s) && <p className={`status ${needsNote(s) ? "todo" : ""}`}>{status(s)}</p>}
       {checkTimes(s) && <p className="shift-card-times">{checkTimes(s)}</p>}
       {s.wage != null && <p className="shift-card-pay">{money(s.wage)}</p>}
+      {s.travel_km > 0 && <p className="shift-card-travel">TRAVEL: {money(s.travel_km * TRAVEL_RATE)}</p>}
       {check && <CheckButton kind={check} shiftId={s.id} />}
       {!ndis && !s.cancelled && s.has_logins && onShiftDay(s, new Date(now)) && (
         <div className="shift-card-actions">
