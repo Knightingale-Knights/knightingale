@@ -16,6 +16,18 @@ const nextConfig = {
       { source: "/carers", destination: "/login", permanent: false }, // link in the carer welcome email
     ];
   },
+  // Keep CSS, images and app icons out of Google's index (they stay crawlable so pages still render).
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex" }];
+    return [
+      { source: "/_next/static/:path*", headers: noindex },
+      { source: "/site-img", headers: noindex },
+      { source: "/manifest.webmanifest", headers: noindex },
+      { source: "/favicon.ico", headers: noindex },
+      { source: "/icon.png", headers: noindex },
+      { source: "/apple-icon.png", headers: noindex },
+    ];
+  },
   outputFileTracingIncludes: { "/**": ["./lib/pdf/fonts/**", "./lib/pdf/*.cjs"] },
 };
 export default nextConfig;
