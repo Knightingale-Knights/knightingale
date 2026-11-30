@@ -10,7 +10,7 @@ import { prepareDelete, pushShifts } from "@/lib/klarra/push";
 import { createEvents, deleteEvent, updateEvent } from "@/lib/roster/events";
 import { deleteShiftInBubble, mirrorAvailability, mirrorEvents, mirrorShifts } from "@/lib/bubble/write";
 import { sql } from "@/lib/db";
-import { setWeekly } from "@/lib/roster/series";
+import { asRepeat, setRepeat } from "@/lib/roster/series";
 import { submitNote } from "@/lib/carer/data";
 import { getShift } from "@/lib/roster/queries";
 
@@ -72,8 +72,10 @@ export async function saveShiftAction(f: FormData) {
   await run(f, async () => {
     const since = new Date();
     const r = id ? await updateShift(id, i) : await createShifts(i, staff.id);
-    const weekly = id && f.has("weekly_shown") ? f.get("weekly") === "on" : null;
-    if (id && weekly !== null) await setWeekly(id, weekly);
+    // NDIS only: how often Klarra repeats the shift (not at all, weekly, fortnightly or monthly).
+    const repeatShown = f.has("repeat_shown") && i.kind === "ndis";
+    const repeat = repeatShown ? asRepeat(str(f, "repeat")) : null;
+    if (repeatShown) for (const sid of id ? [id] : r.ids) await setRepeat(sid, repeat);
     const b = await toBubble(async () => {
       const ids = await mirrorShifts(id ? [id] : r.ids);
       await mirrorAvailability(since);
@@ -81,7 +83,8 @@ export async function saveShiftAction(f: FormData) {
     }, id ? [id] : r.ids);
     await pushShifts(b.value);
     return {
-      msg: id ? (weekly === null ? "Shift saved." : weekly ? "Shift saved. It repeats weekly." : "Shift saved. It no longer repeats.") : r.ids.length > 1 ? `${r.ids.length} shifts created.` : "Shift created.",
+      msg: (id ? "Shift saved." : r.ids.length > 1 ? `${r.ids.length} shifts created.` : "Shift created.")
+        + (repeatShown ? (repeat ? ` It repeats ${repeat}.` : id ? " It doesn't repeat." : "") : ""),
       warnings: [...r.warnings, ...b.warn],
       date: i.day,
     };

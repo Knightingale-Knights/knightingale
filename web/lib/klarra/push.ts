@@ -1,5 +1,6 @@
 // Tells Klarra about NDIS shifts, as Bubble's "Shift Sync" calls did (Push Shift on create, Delete Shift on delete).
 // Off until KLARRA_SYNC_URL is set (switch-over day), so Klarra keeps hearing only from Bubble before then.
+import { asRepeat } from "@/lib/roster/series";
 import { sql } from "@/lib/db";
 import { melbDay } from "@/lib/roster/queries";
 
@@ -46,6 +47,8 @@ export async function pushShifts(ids: string[]) {
       end_time: String(s.end_time ?? ""),
       status: s.cancelled ? "cancelled" : s.attended ? "completed" : "confirmed",
       recurring: s.recurring ? "yes" : "no",
+      // Only when staff chose it; Klarra leaves an existing series as it is otherwise.
+      frequency: asRepeat(s.recurring?.trim().toLowerCase()) ?? "",
       participant_bubble_id: ext(s.participant_b, s.participant),
       coordinator_bubble_id: s.coordinator ? ext(s.coordinator_b, s.coordinator) : "",
       participant_address: s.address ?? "",

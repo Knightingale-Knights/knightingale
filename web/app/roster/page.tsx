@@ -249,7 +249,7 @@ function ShiftRow({ s, events, href, active }: { s: RosterShift; events: DayEven
       <span className="time">
         {clockLabel(s.start_time)}–{clockLabel(s.end_time)}
         {s.cancelled ? " · cancelled" : s.requested_by && !s.carer ? " · requested" : ""}
-        {s.weekly && !s.cancelled ? " · weekly" : ""}
+        {s.weekly && !s.cancelled ? ` · ${s.repeat ?? "weekly"}` : ""}
       </span>
       {events.length > 0 && (
         <span className="sevents">{events.map((e) => `${clockLabel(e.time)} ${e.details ?? ""}`).join(" · ")}</span>
@@ -344,19 +344,23 @@ function ShiftForm({
         </label>
         {!ndis && <label>Supervisor<input name="supervisor" defaultValue={shift?.supervisor ?? ""} /></label>}
         <label>Notes<textarea name="notes" rows={2} defaultValue={shift?.notes ?? ""} /></label>
-        {!shift && <label>Repeat weekly until (optional)<input type="date" name="repeat_until" /></label>}
-        {shift && ndis && (
-          <label className="check">
-            <input type="hidden" name="weekly_shown" value="1" />
-            <input type="checkbox" name="weekly" defaultChecked={shift.weekly} />
-            Repeats weekly
+        {!shift && !ndis && <label>Repeat weekly until (optional)<input type="date" name="repeat_until" /></label>}
+        {ndis && (
+          <label>Repeat
+            <input type="hidden" name="repeat_shown" value="1" />
+            <select name="repeat" defaultValue={shift?.weekly ? shift.repeat ?? "weekly" : ""}>
+              <option value="">Not at all</option>
+              <option value="weekly">Weekly</option>
+              <option value="fortnightly">Fortnightly</option>
+              <option value="monthly">Monthly (same date)</option>
+            </select>
           </label>
         )}
-        {shift && ndis && (
+        {ndis && (
           <p className="hint">
-            {shift.weekly
-              ? "Klarra creates this shift again each week. Untick to stop; shifts already created stay. Changes here carry into future weeks."
-              : "Tick to have Klarra create this shift again each week from here."}
+            {shift?.weekly
+              ? "Klarra keeps creating this shift on that schedule. Choose Not at all to stop; shifts already created stay. Changes here carry into future shifts."
+              : "Klarra creates the next one each Friday morning, a week, a fortnight or a month on."}
           </p>
         )}
         {shift?.invoiced && <p className="hint">This shift is on an invoice. Changes here don&apos;t change an invoice already sent.</p>}
