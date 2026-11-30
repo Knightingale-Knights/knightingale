@@ -342,6 +342,7 @@ function ShiftForm({
             defaultId={shift?.carer} defaultLabel={shift?.carer_name} placeholder="Search active carers…" emptyLabel="No carer yet"
           />
         </label>
+        {shift?.carer_phone && <p className="hint">Carer phone: <a href={`tel:${shift.carer_phone}`}>{shift.carer_phone}</a></p>}
         {!ndis && <label>Supervisor<input name="supervisor" defaultValue={shift?.supervisor ?? ""} /></label>}
         <label>Notes<textarea name="notes" rows={2} defaultValue={shift?.notes ?? ""} /></label>
         {ndis && (

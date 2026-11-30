@@ -65,6 +65,7 @@ export type ShiftDetail = RosterShift & {
   ndis_pricing: string | null; res_pricing: string | null; rate: number | null; fee: number | null;
   wage: number | null; revenue: number | null; supervisor: string | null; recurring: string | null;
   attend_start: Date | null; attend_end: Date | null; bubble_id: string | null;
+  carer_phone: string | null;
 };
 
 export async function getShift(id: string): Promise<ShiftDetail | null> {
@@ -76,7 +77,7 @@ export async function getShift(id: string): Promise<ShiftDetail | null> {
            s.carer, trim(concat_ws(' ', c.first_name, c.last_name)) as carer_name,
            s.participant, trim(concat_ws(' ', p.first_name, p.last_name)) as participant_name,
            s.location, l.name as location_name, null as item_name, s.notes, null as requested_by,
-           nullif(trim(c.first_name), '') as carer_first, c.profile_photo as carer_photo,
+           nullif(trim(c.first_name), '') as carer_first, c.profile_photo as carer_photo, nullif(trim(c.phone_number), '') as carer_phone,
            s.ndis_pricing, s.res_pricing, s.rate, s.fee, s.wage, s.revenue, s.supervisor, s.recurring,
            s.attend_start, s.attend_end, s.bubble_id, ${weeklySql} as weekly, ${repeatSql} as repeat
       from app.shifts s
