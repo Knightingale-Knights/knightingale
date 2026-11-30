@@ -43,13 +43,20 @@ async function check(j: Job, today: string, examples: Awaited<ReturnType<typeof 
 export async function GET(req: Request) {
   if (!bearerOk(req, env.cronSecret)) return NextResponse.json({ ok: false }, { status: 401 });
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" }).format(new Date());
+  // Nurses with a police check, WWCC and NDIS screening on file go first (Paul wants their documents together).
   const jobs = await sql<Job[]>`
-    select distinct q.carer::text as carer, f.file
-      from app.qualifications q, unnest(q.ahpra) as f(file)
-     where coalesce(f.file, '') <> ''
-       and not exists (select 1 from app.doc_examples e where e.doc_key = 'ahpra' and e.url = f.file)
-       and not exists (select 1 from app.doc_recheck r where r.doc = 'ahpra' and r.file = f.file)
-     limit ${BATCH}`;
+    select carer, file from (
+      select distinct q.carer::text as carer, f.file,
+             (exists (select 1 from app.police_checks x where x.carer = q.carer and coalesce(x.image, '') <> '')
+          and exists (select 1 from app.wwcc_checks x where x.carer = q.carer and coalesce(x.image, '') <> '')
+          and exists (select 1 from app.ndis_screening_checks x where x.carer = q.carer and coalesce(x.image, '') <> '')) as full_set
+        from app.qualifications q, unnest(q.ahpra) as f(file)
+       where coalesce(f.file, '') <> ''
+         and not exists (select 1 from app.doc_examples e where e.doc_key = 'ahpra' and e.url = f.file)
+         and not exists (select 1 from app.doc_recheck r where r.doc = 'ahpra' and r.file = f.file)
+    ) j
+    order by full_set desc
+    limit ${BATCH}`;
   const examples = jobs.length ? await docExamples("ahpra") : [];
   const done: string[] = [];
   for (let i = 0; i < jobs.length; i += AT_ONCE) {
