@@ -31,7 +31,7 @@ describe("check in and out", () => {
     expect(assertCanCheck("out", shift({ attend_start: start }), here, at(end, 5))).toBe(0);
     expect(() => assertCanCheck("in", shift({ attend_start: start }), here, at(start, 0))).toThrow(/already checked in/);
     expect(() => assertCanCheck("out", shift({ attend_start: start, attend_end: end }), here, at(end, 0))).toThrow(/already checked out/);
-    expect(() => assertCanCheck("out", shift({ attend_start: start }), here, at(end, 24 * 60 + 1))).toThrow(/too late/);
+    expect(() => assertCanCheck("out", shift({ attend_start: start }), here, at(end, 61))).toThrow(/too late/);
   });
   it("refuses cancelled shifts", () => {
     expect(() => assertCanCheck("in", shift({ cancelled: true }), here, at(start, 0))).toThrow(CheckError);

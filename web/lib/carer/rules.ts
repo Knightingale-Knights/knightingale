@@ -4,7 +4,7 @@
 export const RADIUS_M = 500; // must be within this distance of the shift address
 export const MAX_ACCURACY_M = 500; // phone location must be at least this precise
 export const CHECK_IN_EARLY_MS = 60 * 60_000; // can check in from 1 hour before the start until the end
-export const CHECK_OUT_LATE_MS = 24 * 3600_000; // can check out up to 24h after the end
+export const CHECK_OUT_LATE_MS = 60 * 60_000; // can check out up to 1 hour after the end
 
 const EARTH_RADIUS_M = 6371008.8;
 const rad = (d: number) => (d * Math.PI) / 180;
