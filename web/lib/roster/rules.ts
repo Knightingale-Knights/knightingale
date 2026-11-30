@@ -86,6 +86,28 @@ export function clashes(a: Booking, b: Booking) {
 }
 
 /** Days for "repeat weekly until": the start day, then every 7 days up to and including the end. */
+/**
+ * The first day plus repeats up to `until` (inclusive): every week, every fortnight, or the same date each month
+ * (the 31st falls on a shorter month's last day). At most `max` days.
+ */
+export function repeatDates(first: string, every: "weekly" | "fortnightly" | "monthly" | null, until: string | null, max = 52) {
+  if (!every || !until) return [first];
+  const [y, m, d] = first.split("-").map(Number);
+  const out = [first];
+  for (let n = 1; out.length < max; n++) {
+    let next: string;
+    if (every === "monthly") {
+      const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+      next = new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+    } else {
+      next = new Date(Date.UTC(y, m - 1, d + n * (every === "fortnightly" ? 14 : 7))).toISOString().slice(0, 10);
+    }
+    if (next > until) break;
+    out.push(next);
+  }
+  return out;
+}
+
 export function weeklyDates(first: string, until: string | null, max = 26) {
   const out = [first];
   if (!until) return out;

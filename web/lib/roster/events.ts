@@ -1,9 +1,13 @@
 // Participant events (appointments): shown to carers on the shift, to coordinators, and on the admin roster.
 import { sql } from "@/lib/db";
-import { addDays, parseClock, weeklyDates } from "./rules";
+import { addDays, parseClock, repeatDates } from "./rules";
 import { fromDay, melbDay } from "./queries";
 
-export type EventInput = { participant: string; details: string; day: string; time: string; where: string; repeatUntil: string | null };
+export type EventInput = {
+  participant: string; details: string; day: string; time: string; where: string;
+  repeat?: "weekly" | "fortnightly" | "monthly" | null; // new events only
+  repeatUntil: string | null; // last day to repeat on; 6 months on if left blank
+};
 
 export function checkEvent(i: EventInput) {
   if (!i.participant) throw new Error("Choose who the event is for.");
@@ -15,10 +19,11 @@ export function checkEvent(i: EventInput) {
   return String(time).padStart(4, "0");
 }
 
-/** Creates the event, and weekly copies up to repeatUntil. Returns their ids. */
+/** Creates the event, and its weekly, fortnightly or monthly copies up to repeatUntil (6 months on if blank). Returns their ids. */
 export async function createEvents(i: EventInput, createdBy: string | null): Promise<string[]> {
   const time = checkEvent(i);
-  const days = weeklyDates(i.day, i.repeatUntil, 52);
+  const until = i.repeat ? i.repeatUntil || addDays(i.day, 182) : null;
+  const days = repeatDates(i.day, i.repeat ?? null, until, 52);
   return sql.begin(async (tx) => {
     const [p] = await tx<{ id: string; coordinator: string | null }[]>`
       select id, coordinator_2 as coordinator from app.users where id = ${i.participant}`;

@@ -98,7 +98,7 @@ export async function saveEventAction(f: FormData) {
   await run(f, async () => {
     const i = {
       participant: str(f, "participant"), details: str(f, "details"), day,
-      time: str(f, "time"), where: str(f, "where"), repeatUntil: str(f, "repeat_until") || null,
+      time: str(f, "time"), where: str(f, "where"), repeat: asRepeat(str(f, "repeat")), repeatUntil: str(f, "repeat_until") || null,
     };
     if (id) {
       await updateEvent(id, i);

@@ -519,10 +519,18 @@ function EventForm({ opts, close, mode, date, view, who, day, participant, event
             </div>
             <AddressInput name="where" label="Where" listId="event-where-list" defaultValue={event?.address ?? ""} />
             {!event && (
-              <details className="recurring">
-                <summary>Recurring?</summary>
-                <label>Repeat weekly until<input type="date" name="repeat_until" /></label>
-              </details>
+              <>
+                <label>Repeat
+                  <select name="repeat" defaultValue="">
+                    <option value="">Not at all</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="fortnightly">Fortnightly</option>
+                    <option value="monthly">Monthly (same date)</option>
+                  </select>
+                </label>
+                <label>Repeat until (optional)<input type="date" name="repeat_until" /></label>
+                <p className="hint">If it repeats and no end date is set, appointments are added for the next 6 months.</p>
+              </>
             )}
             <div className="modal-actions">
               <Link href={close} className="button secondary">Cancel</Link>
