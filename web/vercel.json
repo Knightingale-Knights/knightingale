@@ -29,7 +29,7 @@
     },
     {
       "path": "/api/cron/monthly-summaries",
-      "schedule": "*/5 19-23 * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/api/cron/week-compare",

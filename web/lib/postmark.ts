@@ -1,6 +1,6 @@
 import { env } from "@/lib/env";
 
-type Attachment = { Name: string; Content: string; ContentType: string };
+export type Attachment = { Name: string; Content: string; ContentType: string };
 
 async function post(path: string, body: unknown) {
   if (!env.postmarkToken) throw new Error("POSTMARK_TOKEN is not set");
