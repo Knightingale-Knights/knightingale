@@ -15,6 +15,8 @@ export const maxDuration = 300;
 // Anything that isn't the official certificate of registration is removed, and the carer is added to the
 // "Please upload your AHPRA certificate" notice so they're asked for it next time they open the app.
 // Each file is noted in app.doc_recheck (doc 'ahpra') so it's only read once.
+// Finished 1 Dec 2026 and taken off the cron schedule: qualification rows with no carer can't be noted,
+// so they were read again every run (about $20 of Claude a day). Those rows are skipped now.
 const NOTICE = "b08ea0a9-262a-41b4-a5f4-6636b820aa1f";
 const BATCH = 12;
 const AT_ONCE = 4;
@@ -51,7 +53,8 @@ export async function GET(req: Request) {
           and exists (select 1 from app.wwcc_checks x where x.carer = q.carer and coalesce(x.image, '') <> '')
           and exists (select 1 from app.ndis_screening_checks x where x.carer = q.carer and coalesce(x.image, '') <> '')) as full_set
         from app.qualifications q, unnest(q.ahpra) as f(file)
-       where coalesce(f.file, '') <> ''
+       where q.carer is not null
+         and coalesce(f.file, '') <> ''
          and not exists (select 1 from app.doc_examples e where e.doc_key = 'ahpra' and e.url = f.file)
          and not exists (select 1 from app.doc_recheck r where r.doc = 'ahpra' and r.file = f.file)
     ) j

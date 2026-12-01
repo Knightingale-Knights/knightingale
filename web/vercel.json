@@ -8,10 +8,6 @@
       "schedule": "* * * * *"
     },
     {
-      "path": "/api/cron/ahpra-recheck",
-      "schedule": "2-59/5 * * * *"
-    },
-    {
       "path": "/api/cron/roster-up",
       "schedule": "0 7,8 * * 0"
     },
