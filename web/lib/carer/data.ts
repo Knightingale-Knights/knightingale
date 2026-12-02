@@ -169,7 +169,9 @@ export async function submitNote(carer: string, id: string, summary: string, ext
   try {
     const fields = await fillNoteFields(text);
     if (fields) {
-      await sql`update app.progress_notes set ${sql(fields, ...NOTE_FIELDS)} where id = ${noteId}`;
+      // The communication book stays exactly as the carer typed it; the AI fills the other fields only.
+      const cols = NOTE_FIELDS.filter((f) => f !== "comms");
+      await sql`update app.progress_notes set ${sql(fields, ...cols)} where id = ${noteId}`;
       filled = true;
     }
   } catch (e) {
