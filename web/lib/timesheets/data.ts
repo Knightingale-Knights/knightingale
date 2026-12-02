@@ -1,4 +1,4 @@
-// Timesheets: every carer's shifts in a date range, with hours by pay rate, receipts and travel.
+// Timesheets: every carer's shifts in a date range, with hours by pay rate (named as the Xero earnings rate), receipts and travel.
 import { sql } from "@/lib/db";
 import { addDays } from "@/lib/roster/rules";
 import { fromDay, melbDay } from "@/lib/roster/queries";
@@ -29,7 +29,8 @@ export async function timesheets(from: string, to: string, q = ""): Promise<Shee
            coalesce(s.attended, false) as attended,
            (s.progress_note is not null or exists (select 1 from app.progress_notes n where n.shift = s.id)) as has_note,
            coalesce(s.attend_start, s.check_in_time) as in_at, coalesce(s.attend_end, s.check_out_time) as out_at,
-           case when s.participant is not null then n.carer_pay_name else r.name end as pay_name,
+           coalesce(case when s.participant is not null then n.xero_pay_code else r.xero_pay_code end,
+                    case when s.participant is not null then n.carer_pay_name else r.name end) as pay_name,
            case when s.participant is not null then n.carer_pay else r.carer_pay end::float8 as pay_rate,
            coalesce(s.receipts_total, 0)::float8 as receipts, coalesce(s.receipts, '{}') as old_receipts,
            coalesce((select sum(coalesce(l.distance, 0)) from app.shift_logs l
