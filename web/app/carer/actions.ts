@@ -1,4 +1,5 @@
 "use server";
+import { markBirthdaySeen } from "@/lib/carer/birthday";
 import { requestSummary } from "@/lib/carer/summary";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -262,4 +263,10 @@ export async function carerAgreementAction(f: FormData) {
   }
   revalidatePath("/carer");
   redirect(await detailsDest(me.id, id, tab, q));
+}
+
+/** The birthday celebration has been shown: don't show it again. */
+export async function birthdaySeenAction(day: string) {
+  const me = await requireCarer();
+  await markBirthdaySeen(me.id, day);
 }

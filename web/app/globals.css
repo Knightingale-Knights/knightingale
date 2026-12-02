@@ -1044,6 +1044,7 @@ a.erow:hover { background: var(--desk); }
 .bday-title { position: relative; text-align: center; color: var(--ink); padding: 48px 56px; background: radial-gradient(closest-side, rgba(246, 244, 240, 0.5) 55%, rgba(246, 244, 240, 0)); animation: bday-drop 900ms cubic-bezier(.2, 1.4, .4, 1) both; text-shadow: 0 0 24px #F6F4F0, 0 0 12px #F6F4F0; }
 .bday-title h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(44px, 12vw, 104px); line-height: 1; margin: 10px 0 12px; color: var(--ink); }
 .bday-title p { font-family: var(--serif); font-style: italic; font-size: clamp(22px, 5vw, 36px); margin: 0; }
+.bday-title p.bday-for { font-family: inherit; font-style: normal; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; margin-top: 14px; }
 .bday-eyebrow { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; }
 .bday-close { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; color: var(--ink-2); font-size: 12px; letter-spacing: 0.15em; text-transform: uppercase; opacity: 0.8; }
 @keyframes bday-drop { 0% { transform: translateY(-70vh) scale(0.9); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(0) scale(1); opacity: 1; } }

@@ -1,27 +1,24 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { birthdaySeenAction } from "./actions";
 
 const COLOURS = ["#E08E6D", "#C9A86A", "#8E3B2E", "#D97A9A", "#7FA392", "#5A7FB0", "#D9A441"];
 const SPARKS = ["#E0A020", "#E2654A", "#8E3B2E", "#3F9C86", "#D45C8A", "#4A73B5"];
 type Phase = "confetti" | "title" | "fireworks" | "done";
 
 /**
- * A once-a-day birthday moment on the carer's home page: confetti falls from the top,
- * "Happy Birthday" drops onto the screen, then fireworks. Tap anywhere to close.
+ * The carer's birthday moment on their home page: confetti falls from the top, "Happy Birthday" drops onto the
+ * screen, then fireworks. Tap anywhere to close. It waits until the carer next opens the app: on the day it's
+ * "Happy Birthday", after the day it's "Happy Belated Bday" with the date. Shown once, then marked as seen.
  */
-export function Birthday({ name, day, preview = false }: { name: string; day: string; preview?: boolean }) {
+export function Birthday({ name, day, belated = false, preview = false }: { name: string; day: string; belated?: boolean; preview?: boolean }) {
   const [phase, setPhase] = useState<Phase | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  // Play once per device per birthday.
+  // Play once: the server only offers it until it has been seen.
   useEffect(() => {
-    const key = `kn-birthday-${day}`;
-    if (preview) { setPhase("confetti"); return; }
-    try {
-      if (localStorage.getItem(key)) return;
-      localStorage.setItem(key, "1");
-    } catch { /* storage blocked: still play */ }
     setPhase("confetti");
+    if (!preview) birthdaySeenAction(day).catch(() => {});
   }, [day, preview]);
 
   useEffect(() => {
@@ -104,8 +101,9 @@ export function Birthday({ name, day, preview = false }: { name: string; day: st
       <canvas ref={canvas} className="bday-canvas" />
       {phase !== "confetti" && (
         <div className="bday-title">
-          <h1>Happy Birthday</h1>
+          <h1>{belated ? "Happy Belated Bday" : "Happy Birthday"}</h1>
           <p>{name}</p>
+          {belated && <p className="bday-for">for {day.slice(8, 10)}/{day.slice(5, 7)}</p>}
         </div>
       )}
       <span className="bday-close">Tap anywhere to close</span>

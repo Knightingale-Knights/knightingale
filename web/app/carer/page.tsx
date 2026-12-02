@@ -13,7 +13,7 @@ import { Portrait } from "@/components/CarerCells";
 import { PendingButton } from "@/components/PendingButton";
 import { ShiftDetails } from "./ShiftDetails";
 import { Birthday } from "./Birthday";
-import { birthdayName } from "@/lib/carer/birthday";
+import { birthdayMoment } from "@/lib/carer/birthday";
 import { chatList } from "@/lib/chats/data";
 import { dayEvents, type DayEvent } from "@/lib/roster/events";
 
@@ -40,7 +40,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
   const day = validDay(sp.date);
   const month = /^\d{4}-\d{2}$/.test(sp.month ?? "") ? sp.month! : (day ?? today).slice(0, 7);
   const [from, to] = monthGrid(`${month}-01`);
-  const [near, shifts, bday, chats] = await Promise.all([myShifts(me.id, today), myShiftsBetween(me.id, day ?? from, day ? addDays(day, 1) : to), birthdayName(me.id), chatList(me).catch(() => [])]);
+  const [near, shifts, bday, chats] = await Promise.all([myShifts(me.id, today), myShiftsBetween(me.id, day ?? from, day ? addDays(day, 1) : to), birthdayMoment(me.id), chatList(me).catch(() => [])]);
   const unread = new Map(chats.map((c) => [c.participant, c.unread]));
   // Appointments (events) for the participants on this day's shifts.
   const mine = new Set(shifts.filter((s) => s.participant && !s.cancelled).map((s) => s.participant as string));
@@ -58,7 +58,14 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
   return (
     <div className="carer with-side">
       <CarerNav on="shifts" name={me.name} />
-      {(bday || sp.bday === "1") && <Birthday name={bday ?? me.name.split(" ")[0]} day={today} preview={sp.bday === "1"} />}
+      {(bday || sp.bday === "1" || sp.bday === "belated") && (
+        <Birthday
+          name={bday?.name ?? me.name.split(" ")[0]}
+          day={sp.bday === "belated" ? addDays(today, -2) : bday?.day ?? today}
+          belated={sp.bday === "belated" || (!sp.bday && !!bday?.belated)}
+          preview={sp.bday === "1" || sp.bday === "belated"}
+        />
+      )}
       {due && (
         <CheckPopup kind={due.kind!} shiftId={due.s.id} title={`${due.s.place ?? "Your shift"}, ${clockLabel(due.s.start_time)} – ${clockLabel(due.s.end_time)}`} detail={due.s.address_text ?? ""} />
       )}
