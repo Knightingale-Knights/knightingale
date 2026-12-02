@@ -54,7 +54,7 @@ export default async function Timesheets({ searchParams }: { searchParams: Promi
         )}
         {sp.warn && <p className="banner warn">{sp.warn}</p>}
         {sp.error && <p className="banner error">{sp.error}</p>}
-        <form className="row filters">
+        <form className="row filters bottom">
           <label>From<input type="date" name="from" defaultValue={from} /></label>
           <label>To<input type="date" name="to" defaultValue={to} /></label>
           <label className="grow">Carer<input name="q" defaultValue={q} placeholder="Search by name" /></label>

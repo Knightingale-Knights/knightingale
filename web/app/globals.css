@@ -351,6 +351,9 @@ table.grid td { padding: 10px 8px; border-top: 1px solid var(--line); }
 
 /* Carers lists */
 .row.filters { align-items: center; gap: 14px; }
+/* Labelled fields with a button: the button sits on the fields' baseline, at the same height. */
+.row.filters.bottom { align-items: flex-end; }
+.row.filters.bottom > button { height: 45px; }
 .filters .search { display: flex; gap: 10px; align-items: center; }
 .filters .search input { min-width: 260px; }
 .role-filter { display: flex; gap: 8px; flex-wrap: wrap; }
