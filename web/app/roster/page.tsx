@@ -10,6 +10,7 @@ import { shiftReceipts, shiftTravel } from "@/lib/carer/travel";
 import { fileHref } from "@/lib/files";
 import { adminNoteAction, cancelShiftAction, deleteEventAction, deleteShiftAction, removeTravelAction, saveEventAction, saveShiftAction, sendRosterAction } from "./actions";
 import { NoteSteps } from "@/app/carer/NoteSteps";
+import { ResAutofill } from "./ResAutofill";
 import { sql } from "@/lib/db";
 import { dayEvents, getEvent, participantDayEvents, type DayEvent, type EventDetail } from "@/lib/roster/events";
 
@@ -311,6 +312,7 @@ function ShiftForm({
             <SearchSelect name="location" options={opts.locations} defaultId={shift?.location} defaultLabel={shift?.location_name} placeholder="Search sites…" required />
           </label>
         )}
+        {!ndis && !shift && <ResAutofill prices={opts.resPrices} usual={opts.usual} />}
         <label>{ndis ? "NDIS item" : "Rate"}
           <select name="price_item" defaultValue={(ndis ? shift?.ndis_pricing : shift?.res_pricing) ?? ""} required>
             <option value="" disabled>Choose…</option>

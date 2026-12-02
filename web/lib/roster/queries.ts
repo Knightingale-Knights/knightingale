@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { addDays } from "./rules";
+import { usualTimes } from "./usual";
 
 // Shift dates are stored as midnight in Melbourne, as Bubble did.
 export const melbDay = (col: string) => sql.unsafe(`to_char(${col} at time zone 'Australia/Melbourne', 'YYYY-MM-DD')`);
@@ -89,10 +90,10 @@ export async function getShift(id: string): Promise<ShiftDetail | null> {
 }
 
 export type Option = { id: string; name: string; extra?: string | null };
-export type PriceOption = Option & { rate: number | null; hourly_revenue: number | null; carer_pay: number | null };
+export type PriceOption = Option & { rate: number | null; hourly_revenue: number | null; carer_pay: number | null; track?: string | null };
 
 export async function rosterOptions() {
-  const [carers, participants, locations, ndisItems, resPrices] = await Promise.all([
+  const [carers, participants, locations, ndisItems, resPrices, usual] = await Promise.all([
     sql<(Option & { roles: string[] | null })[]>`
       select id, trim(concat_ws(' ', first_name, last_name)) as name, roles from app.users
        where account_type = 'carer' and coalesce(active, false) and coalesce(account_status, false) order by first_name, last_name`,
@@ -105,10 +106,11 @@ export async function rosterOptions() {
              item_price as rate, hourly_revenue, carer_pay
         from app.ndis_price_items where not archived order by item_name`,
     sql<PriceOption[]>`
-      select id, coalesce(name, '(unnamed)') as name, null as extra, rate, hourly_revenue, carer_pay
+      select id, coalesce(name, '(unnamed)') as name, null as extra, rate, hourly_revenue, carer_pay, track
         from app.residential_prices where not archived order by name`,
+    usualTimes(),
   ]);
-  return { carers, participants, locations, ndisItems, resPrices };
+  return { carers, participants, locations, ndisItems, resPrices, usual };
 }
 
 /** Carers who ticked a slot as available on a day, for the "who's free" list. */
