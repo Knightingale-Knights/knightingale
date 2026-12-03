@@ -312,7 +312,6 @@ function ShiftForm({
             <SearchSelect name="location" options={opts.locations} defaultId={shift?.location} defaultLabel={shift?.location_name} placeholder="Search sites…" required />
           </label>
         )}
-        {!ndis && !shift && <ResAutofill prices={opts.resPrices} usual={opts.usual} />}
         <label>{ndis ? "NDIS item" : "Rate"}
           <select name="price_item" defaultValue={(ndis ? shift?.ndis_pricing : shift?.res_pricing) ?? ""} required>
             <option value="" disabled>Choose…</option>
@@ -321,6 +320,7 @@ function ShiftForm({
             ))}
           </select>
         </label>
+        {!ndis && !shift && <ResAutofill prices={opts.resPrices} usual={opts.usual} />}
         <div className="pair">
           <label>Date<input type="date" name="day" defaultValue={shift?.day ?? day} required /></label>
           <label>Role
