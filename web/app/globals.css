@@ -306,6 +306,13 @@ table.compliance td.cell.expired, table.compliance td.cell.missing { color: var(
 table.compliance td.cell.soon, table.compliance td.cell.check { background: var(--desk); }
 .forms-grid td.cell a { color: inherit; }
 .forms-grid tfoot td { border-top: 1px solid var(--ink); font-size: 11px; color: var(--ink-2); }
+.forms-grid form { margin: 4px 0 0; }
+.forms-grid button.link { font-size: 10px; padding: 0; min-height: 0; text-transform: none; letter-spacing: 0.02em; }
+.forms-grid td.cell.requested { background: var(--desk); }
+.forms-grid td.cell.requested button.req { color: var(--ink); }
+.forms-popups-h { margin-top: 40px; }
+.popup-edit { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.popup-edit button { align-self: flex-start; }
 
 /* Sign-up */
 .steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 26px; overflow-x: auto; }

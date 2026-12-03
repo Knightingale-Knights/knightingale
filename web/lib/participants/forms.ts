@@ -41,3 +41,38 @@ export async function formsTable(): Promise<FormRow[]> {
     forms: Object.fromEntries(FORMS.map((f) => [f.key, { signed: Boolean(r[`${f.key}_signed`]), date: (r[`${f.key}_date`] as string | null) ?? null }])) as Record<FormKey, FormStatus>,
   }));
 }
+
+// ---- Requests: which unsigned forms carers should get completed, and the popup message per form ----
+
+export const isFormKey = (k: string): k is FormKey => FORMS.some((f) => f.key === k);
+
+/** Requested forms per participant (participant id -> set of form keys). */
+export async function formRequests(): Promise<Map<string, Set<FormKey>>> {
+  const rows = await sql<{ participant: string; form: FormKey }[]>`select participant, form from app.form_requests`;
+  const m = new Map<string, Set<FormKey>>();
+  for (const r of rows) m.set(r.participant, (m.get(r.participant) ?? new Set()).add(r.form));
+  return m;
+}
+
+export async function setFormRequest(participant: string, form: FormKey, on: boolean, by: string) {
+  if (on) await sql`insert into app.form_requests (participant, form, requested_by) values (${participant}, ${form}, ${by}) on conflict do nothing`;
+  else await sql`delete from app.form_requests where participant = ${participant} and form = ${form}`;
+}
+
+/** Requests the form for every active participant who hasn't signed it (on), or clears every request for it (off). */
+export async function setFormRequestAll(form: FormKey, on: boolean, by: string) {
+  if (!on) { await sql`delete from app.form_requests where form = ${form}`; return; }
+  const unsigned = (await formsTable()).filter((r) => !r.forms[form].signed).map((r) => r.id);
+  if (!unsigned.length) return;
+  await sql`insert into app.form_requests ${sql(unsigned.map((participant) => ({ participant, form, requested_by: by })))} on conflict do nothing`;
+}
+
+export async function formPopups(): Promise<Record<string, string>> {
+  const rows = await sql<{ form: string; message: string }[]>`select form, message from app.form_popups`;
+  return Object.fromEntries(rows.map((r) => [r.form, r.message]));
+}
+
+export async function saveFormPopup(form: FormKey, message: string, by: string) {
+  await sql`insert into app.form_popups (form, message, updated_by) values (${form}, ${message}, ${by})
+    on conflict (form) do update set message = excluded.message, updated_at = now(), updated_by = excluded.updated_by`;
+}
