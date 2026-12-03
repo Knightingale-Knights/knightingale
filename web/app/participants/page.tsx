@@ -18,6 +18,7 @@ export default async function Participants({ searchParams }: { searchParams: Pro
       <TopBar section="/participants" email={staff.email}>
         <Link href={href("active")} className={active ? "on" : ""}>Active</Link>
         <Link href={href("inactive")} className={!active ? "on" : ""}>Inactive</Link>
+        <Link href="/participants/forms">Forms</Link>
       </TopBar>
       <main>
         <h1>Participants</h1>

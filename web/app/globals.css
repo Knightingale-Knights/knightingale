@@ -304,6 +304,8 @@ main.narrow { max-width: 720px; margin: 26px auto; padding: 44px 26px 60px; back
 table.compliance td.cell { font-size: 11px; white-space: nowrap; text-align: center; }
 table.compliance td.cell.expired, table.compliance td.cell.missing { color: var(--alert); }
 table.compliance td.cell.soon, table.compliance td.cell.check { background: var(--desk); }
+.forms-grid td.cell a { color: inherit; }
+.forms-grid tfoot td { border-top: 1px solid var(--ink); font-size: 11px; color: var(--ink-2); }
 
 /* Sign-up */
 .steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 26px; overflow-x: auto; }
