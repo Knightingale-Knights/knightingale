@@ -31,5 +31,10 @@ export const env = {
   // Automatic emails (such as the daily document expiry email) only go out when AUTOMATIONS=live, so Bubble and the new app don't both send.
   get automationsLive() { return process.env.LAUNCHED === "yes" || process.env.AUTOMATIONS === "live"; },
   get complianceAlertTo() { return process.env.COMPLIANCE_ALERT_TO ?? "paul@knightingale.com.au"; },
+  // Site surveys (Klarra texts the site 1 hour before a residential shift ends). Off unless SITE_SURVEYS=live,
+  // or SITE_SURVEYS=test, which texts only SITE_SURVEY_TEST_PHONE. Not tied to LAUNCHED.
+  get siteSurveys() { return (process.env.SITE_SURVEYS ?? "").trim().toLowerCase(); },
+  get siteSurveyTestPhone() { return process.env.SITE_SURVEY_TEST_PHONE ?? ""; },
+  get surveyEmailTo() { return process.env.SURVEY_EMAIL_TO ?? "paul@knightingale.com.au"; },
   get bookingAlertTo() { return process.env.BOOKING_ALERT_TO ?? "0426512584"; },
 };
