@@ -9,6 +9,7 @@ import { TripPlanner } from "./TripPlanner";
 import { PendingButton } from "@/components/PendingButton";
 import { NoteSteps } from "./NoteSteps";
 import { RecordFields } from "@/components/RecordForm";
+import { PersonalDetails } from "@/components/PersonalDetails";
 import { INTAKE, intakeFor } from "@/lib/participants/intake";
 import { loadOptions, planManagers, readRecord } from "@/lib/forms/fields";
 import { INCIDENT_HARM, INCIDENT_TYPES, INJURY_LOCATION, INJURY_NATURE, NOT_NDIS, REPORTABLE_TYPES } from "@/lib/participants/incident";
@@ -255,6 +256,7 @@ async function Section({ s, day, tab, first, email, msgs }: { s: CarerShift; day
       <form action={carerIntakeAction} className="stack record-in-popup">
         <input type="hidden" name="id" value={s.id} />
         {msgs.error && <p className="banner error">{msgs.error}</p>}
+        <PersonalDetails participant={s.participant} />
         <RecordFields sections={INTAKE} values={values} options={options} planManagers={pms} />
         <PendingButton className="big" pending="Saving…">Save intake</PendingButton>
       </form>
@@ -328,6 +330,7 @@ async function AgreementSection({ s, msgs }: { s: CarerShift; msgs: DetailsMsgs 
       {signed
         ? <p className="banner ok">Signed{a.signedDate ? ` on ${a.signedDate}` : ""}{a.representative ? ` by ${a.representative} (representative)` : ""}.</p>
         : <p className="banner warn">Not signed yet. Read it through with {a.name.split(" ")[0] || "the participant"}, then ask them to sign at the bottom.</p>}
+      <PersonalDetails participant={s.participant} />
       <Blocks blocks={[["Parties To The Agreement", `This Service Agreement is made between:\n\n${[a.name, a.address].filter(Boolean).join(", ")}\n\nAND\n\nKnightingale (ABN 50 405 424 095) of 22 Kavanagh St, Southbank VIC 3006.\n\nThis Service Agreement will commence from today and continue until either you or Knightingale terminates it in accordance with the termination conditions set out below.`]]} />
       <Blocks blocks={SERVICE_AGREEMENT} />
       <h3>Schedule of Supports</h3>

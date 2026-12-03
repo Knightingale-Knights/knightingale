@@ -2,6 +2,7 @@ import { RecordFields } from "@/components/RecordForm";
 import { RecordView } from "@/components/RecordView";
 import { SignaturePad } from "@/components/SignaturePad";
 import { PendingButton } from "@/components/PendingButton";
+import { PersonalDetails } from "@/components/PersonalDetails";
 import { fileHref } from "@/lib/files";
 import { loadOptions, planManagers, readRecord } from "@/lib/forms/fields";
 import { INTAKE, intakeFor } from "@/lib/participants/intake";
@@ -98,6 +99,7 @@ export async function CheckInForm({ shift, form, participant, name, error }: { s
         {error && <p className="banner error">{error}</p>}
         <form action={checkInFormAction} className="stack record-in-popup">
           <input type="hidden" name="shift" value={shift} />
+          {form !== "emergency" && <PersonalDetails participant={participant} />}
           {body}
           <PendingButton className="big" pending="Saving…">Save {def.long}</PendingButton>
         </form>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
 import { RecordFields } from "@/components/RecordForm";
+import { PersonalDetails } from "@/components/PersonalDetails";
 import { RiskLayout } from "@/components/RiskForm";
 import { SupportsForm } from "@/components/SupportsForm";
 import { participant } from "@/lib/participants/data";
@@ -56,6 +57,7 @@ export default async function ParticipantDoc({ params, searchParams }: { params:
         <p className="lede">{cur ? "Editing the saved form." : "Not filled in yet. Saving creates it."}</p>
         {sp.msg && <p className="banner ok">{sp.msg}</p>}
         {sp.error && <p className="banner error">{sp.error}</p>}
+        {d.key !== "emergency" && <PersonalDetails participant={id} />}
         {d.key === "consent" && <Blocks blocks={CONSENT_INTRO} />}
         {details.map((g) => (
           <section key={g.title} className="doc-view"><h2>{g.title}</h2>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
 import { RecordFields } from "@/components/RecordForm";
+import { PersonalDetails } from "@/components/PersonalDetails";
 import { participant } from "@/lib/participants/data";
 import { INTAKE, intakeFor } from "@/lib/participants/intake";
 import { loadOptions, planManagers, readRecord } from "@/lib/forms/fields";
@@ -30,6 +31,7 @@ export default async function Intake({ params, searchParams }: { params: Promise
         <p className="lede">{cur?.id ? "Editing the saved intake." : "No intake yet. Saving creates one."}</p>
         {sp.msg && <p className="banner ok">{sp.msg}</p>}
         {sp.error && <p className="banner error">{sp.error}</p>}
+        <PersonalDetails participant={id} />
         <form action={saveIntakeAction} className="stack">
           <input type="hidden" name="participant" value={id} />
           <RecordFields sections={INTAKE} values={values} options={options} planManagers={pms} />

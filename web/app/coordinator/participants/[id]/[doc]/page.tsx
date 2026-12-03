@@ -6,6 +6,7 @@ import { DOCS, docId, emergencyDetails } from "@/lib/participants/docs";
 import { Blocks, CONSENT_INTRO, consentOutro, EVACUATION_KIT } from "@/lib/participants/docText";
 import { loadOptions, readRecord } from "@/lib/forms/fields";
 import { RecordView } from "@/components/RecordView";
+import { PersonalDetails } from "@/components/PersonalDetails";
 import { CoordinatorNav } from "../../../CoordinatorNav";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function CoordinatorDoc({ params }: { params: Promise<{ id:
       <main className="doc-page">
         <Link href={`/coordinator/participants/${id}`} className="back">← {first} Documentation</Link>
         <h1>{first}&apos;s {d.title}</h1>
+        {d.key !== "emergency" && <PersonalDetails participant={id} />}
         {d.key === "consent" && <Blocks blocks={CONSENT_INTRO} />}
         {details.map((g) => (
           <section key={g.title} className="doc-view"><h2>{g.title}</h2>
