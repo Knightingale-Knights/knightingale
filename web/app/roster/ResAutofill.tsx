@@ -30,7 +30,14 @@ export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTi
       const slot = sleep ? "SLEEPOVER" : slotFor(day, cls as ShiftClass);
       const rate = prices.find((p) => p.track === staff && slotOf(p.name) === slot);
       const msgs: string[] = [];
-      const set = (n: string, v: string) => { const e = el(n); if (e) e.value = v; };
+      const set = (n: string, v: string) => {
+        const e = el(n);
+        if (!e || e.value === v) return;
+        e.value = v;
+        e.classList.remove("autofilled");
+        void e.offsetWidth; // restart the flash
+        e.classList.add("autofilled");
+      };
       if (rate) set("price_item", rate.id); else msgs.push(`No ${slot} rate for ${staff}, pick one.`);
       set("role", ROLE_OF_TRACK[staff] ?? "en");
       const site = usual[loc] ?? {};
@@ -42,9 +49,10 @@ export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTi
       setNote(msgs.join(" "));
     };
     fill();
-    const t = setInterval(fill, 400); // the site picker's hidden input changes without an event
     form.addEventListener("change", fill);
-    return () => { clearInterval(t); form.removeEventListener("change", fill); };
+    form.addEventListener("input", fill);
+    form.addEventListener("pick", fill); // the site picker
+    return () => { ["change", "input", "pick"].forEach((t) => form.removeEventListener(t, fill)); };
   }, [staff, cls, prices, usual]);
 
   return (

@@ -1,5 +1,5 @@
 "use client";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 export type SearchOption = { id: string; name: string; note?: string };
 
@@ -28,6 +28,14 @@ export function SearchSelect({
     return found.slice(0, 60); // the list scrolls; 12 hid sites like Ron Conn further down the alphabet
   }, [text, options, id]);
 
+  const hidden = useRef<HTMLInputElement>(null);
+  const first = useRef(true);
+  // Tell the form a pick happened (hidden inputs fire no events), so autofill can react straight away.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    hidden.current?.dispatchEvent(new Event("pick", { bubbles: true }));
+  }, [id]);
+
   const choose = (o: SearchOption | null) => {
     setId(o?.id ?? "");
     setText(o?.name ?? "");
@@ -37,7 +45,7 @@ export function SearchSelect({
 
   return (
     <div className="search-select">
-      <input type="hidden" name={name} value={id} />
+      <input ref={hidden} type="hidden" name={name} value={id} />
       <input
         ref={input}
         type="text"
