@@ -1,0 +1,46 @@
+# Nightly deploy: changes are pushed to the `next` branch during the day, and at 11pm Melbourne time
+# `main` is moved up to `next`, which Vercel deploys once. Urgent changes go straight to main.
+# Two UTC times cover daylight saving (11pm AEDT = 12:00 UTC, 11pm AEST = 13:00 UTC); a run at
+# midnight Melbourne is harmless, since main already matches next.
+name: Nightly deploy
+
+on:
+  schedule:
+    - cron: "0 12,13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only at 11pm or midnight Melbourne time
+        id: when
+        run: |
+          h=$(TZ=Australia/Melbourne date +%H)
+          echo "Melbourne hour: $h"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$h" = "23" ] || [ "$h" = "00" ]; then
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.when.outputs.go == 'yes'
+        with:
+          fetch-depth: 0
+
+      - name: Move main up to next
+        if: steps.when.outputs.go == 'yes'
+        run: |
+          git fetch origin main next
+          if git merge-base --is-ancestor origin/next origin/main; then
+            echo "Nothing new on next."
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor origin/main origin/next; then
+            echo "main has commits that next doesn't. Bring next up to date with main first."
+            exit 1
+          fi
+          git push origin origin/next:refs/heads/main
+          echo "Deployed: $(git log --oneline origin/main..origin/next | wc -l) change(s)."
