@@ -38,6 +38,7 @@ export default async function Participant({ params, searchParams }: { params: Pr
           <div>
             <h1>{name}</h1>
             <p className="lede">{[p.email, p.phone, p.coordinator ? `Coordinator: ${p.coordinator}` : null].filter(Boolean).join(" · ")}</p>
+            {p.address && <p className="lede" style={{ marginTop: -12 }}>{p.address}</p>}
             {p.coordinator_id && <ViewAsButton user={p.coordinator_id} back={`/participants/${id}`} label="View as coordinator" />}
           </div>
         </div>
