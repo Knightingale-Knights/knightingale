@@ -27,6 +27,8 @@ export async function checkAction(kind: "in" | "out", shiftId: string, pos: Posi
       revalidatePath("/carer");
       return { ok: true, message: r.autoCheckedOut ? "You're checked in. Your check-out is recorded at the scheduled end." : "You're checked in. Have a great shift!" };
     }
+    const block = await formCheckoutBlock(me.id, shiftId);
+    if (block) return { ok: false, message: block };
     await checkOut(me.id, shiftId, pos);
     revalidatePath("/carer");
     return { ok: true, message: "You're checked out. Thank you!" };
@@ -35,6 +37,14 @@ export async function checkAction(kind: "in" | "out", shiftId: string, pos: Posi
     console.error(e);
     return { ok: false, message: "Something went wrong. Please try again." };
   }
+}
+
+/** A requested form still to complete on this shift stops check-out. */
+async function formCheckoutBlock(carer: string, shiftId: string) {
+  const s = await myShift(carer, shiftId);
+  if (!s) return null;
+  const { checkoutBlock } = await import("@/lib/participants/formAtCheckIn");
+  return checkoutBlock(carer, s).catch((e) => { console.error("form check failed", e); return null; });
 }
 
 /** Back to one view of the shift's Details popup on the day page. */
@@ -277,4 +287,25 @@ export async function formPopupSeenAction(f: FormData) {
   if (!me || me.role !== "carer" || me.viewAs) return;
   const { markFormPopupSeen } = await import("@/lib/participants/formPrompts");
   await markFormPopupSeen(String(f.get("shift") ?? ""), me.id);
+}
+
+/** Saves the requested form the carer completes after checking in. Stays open (with a message) until it's signed. */
+export async function checkInFormAction(f: FormData) {
+  const me = await requireCarer();
+  const id = String(f.get("shift") ?? "");
+  const s = await myShift(me.id, id);
+  const day = s?.day ?? isoDate(new Date());
+  let q: Record<string, string> = { date: day, done: "Thank you, the form is saved." };
+  try {
+    if (!s || s.kind !== "ndis" || !s.participant) throw new Error("We couldn't find this shift.");
+    if (me.viewAs) throw new Error("You're viewing as this carer, so nothing was saved.");
+    const { outstandingForm, completeCheckInForm } = await import("@/lib/participants/formAtCheckIn");
+    const form = await outstandingForm(me.id, s, true);
+    if (form) await completeCheckInForm(me.id, s, form, f);
+  } catch (e) {
+    console.error("check-in form save failed", e);
+    q = { date: day, formerror: (e as Error).message };
+  }
+  revalidatePath("/carer");
+  redirect(`/carer?${new URLSearchParams(q)}`);
 }

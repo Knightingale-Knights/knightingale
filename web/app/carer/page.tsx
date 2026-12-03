@@ -10,6 +10,8 @@ import { checkButton, checkTimes, dueCheck, onShiftDay } from "@/lib/carer/rules
 import { formPopupSeenAction, requestSummaryAction } from "./actions";
 import { FormPopup } from "./FormPopup";
 import { todayFormPopups } from "@/lib/participants/formPrompts";
+import { checkInFormDue } from "@/lib/participants/formAtCheckIn";
+import { CheckInForm } from "./CheckInForm";
 import { shiftFriends, type Friend } from "@/lib/carer/friends";
 import { Portrait } from "@/components/CarerCells";
 import { PendingButton } from "@/components/PendingButton";
@@ -35,7 +37,7 @@ function status(s: CarerShift) {
 }
 const needsNote = (s: CarerShift) => status(s) === "Progress note needed";
 
-export default async function MyShifts({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; summary?: string; logins?: string; friends?: string; sent?: string; summary_error?: string; details?: string; tab?: string; note?: string; view?: string; done?: string; saved?: string; error?: string; travel?: string; xerror?: string; bday?: string; appts?: string }> }) {
+export default async function MyShifts({ searchParams }: { searchParams: Promise<{ date?: string; month?: string; summary?: string; logins?: string; friends?: string; sent?: string; summary_error?: string; details?: string; tab?: string; note?: string; formerror?: string; view?: string; done?: string; saved?: string; error?: string; travel?: string; xerror?: string; bday?: string; appts?: string }> }) {
   const me = await requireCarer();
   const sp = await searchParams;
   const today = isoDate(new Date());
@@ -55,10 +57,14 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
   const now = Date.now();
   const logins = day && sp.logins ? await myLeecareLogins(me.id, sp.logins) : null;
   const friends = day && sp.friends ? await shiftFriends(me.id, sp.friends) : null;
-  const due = near.map((s) => ({ s, kind: dueCheck(s, now) })).find((d) => d.kind);
+  // A requested form after check-in: over everything, until it's signed.
+  const checkedIn = near.filter((s) => s.attend_start && !s.attend_end && (s.day === today || (s.end_at != null && new Date(s.end_at).getTime() + 3600e3 > now)));
+  const formDue = checkedIn.length ? await checkInFormDue(me.id, checkedIn, !me.viewAs).catch((e) => { console.error("check-in form failed", e); return null; }) : null;
+  const formShift = formDue ? near.find((s) => s.id === formDue.shift) : undefined;
+  const due = formDue ? undefined : near.map((s) => ({ s, kind: dueCheck(s, now) })).find((d) => d.kind);
   // Requested participant forms: shown when the carer opens today, with no other popup up.
   const subPopup = sp.details || sp.appts || sp.friends || sp.logins || sp.summary || sp.bday;
-  const formPopups = day === today && !due && !subPopup
+  const formPopups = day === today && !due && !formDue && !subPopup
     ? await todayFormPopups(me, shifts, !me.viewAs).catch((e) => { console.error("form popups failed", e); return []; })
     : [];
 
@@ -86,6 +92,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       {day && friends && <FriendsPopup s={shifts.find((s) => s.id === sp.friends)} friends={friends} close={`/carer?date=${day}`} />}
       {day && logins && <LoginsPopup s={shifts.find((s) => s.id === sp.logins)} logins={logins} close={`/carer?date=${day}`} />}
       {day && sp.summary && <SummaryRequest s={shifts.find((s) => s.id === sp.summary && s.kind === "ndis")} email={me.email} close={`/carer?date=${day}`} day={day} sent={sp.sent} error={sp.summary_error} />}
+      {formDue && formShift?.participant && <CheckInForm shift={formDue.shift} form={formDue.form} participant={formShift.participant} name={formShift.participant_name ?? ""} error={sp.formerror} />}
     </div>
   );
 }

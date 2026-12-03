@@ -19,6 +19,11 @@ export async function linkCheckAction(token: string, pos: Position): Promise<Che
       const r = await checkIn(s.carer, s.id, pos);
       return { ok: true, message: r.autoCheckedOut ? "You're checked in. Your check-out is recorded at the scheduled end." : "You're checked in. Have a great shift!" };
     }
+    const { myShift } = await import("@/lib/carer/data");
+    const { checkoutBlock } = await import("@/lib/participants/formAtCheckIn");
+    const mine = await myShift(s.carer, s.id);
+    const block = mine ? await checkoutBlock(s.carer, mine).catch(() => null) : null;
+    if (block) return { ok: false, message: `${block} Open the Knightingale app to fill it in.` };
     await checkOut(s.carer, s.id, pos);
     return { ok: true, message: "You're checked out. Thank you!" };
   } catch (e) {
