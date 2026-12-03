@@ -18,6 +18,9 @@ async function post(path: string, fields: Record<string, string>) {
   }
 }
 
+const perHour = (total: number | null, hours: number | null) =>
+  total == null ? "" : Number(hours) > 0 ? String(Math.round((Number(total) / Number(hours)) * 100) / 100) : String(total);
+
 /** Sends each NDIS shift (new, edited, copied or cancelled). Never throws: the roster change has already been saved. */
 export async function pushShifts(ids: string[]) {
   if (!base() || !ids.length) return;
@@ -56,8 +59,9 @@ export async function pushShifts(ids: string[]) {
       ndis_code_text: s.item_name ?? "",
       hours: s.hours == null ? "" : String(s.hours),
       rate: s.rate == null ? "" : String(s.rate),
-      wage: s.wage == null ? "" : String(s.wage),
-      revenue: s.revenue == null ? "" : String(s.revenue),
+      // Klarra stores these per hour (the series multiplies them by the hours), so send the shift's totals per hour.
+      wage: perHour(s.wage, s.hours),
+      revenue: perHour(s.revenue, s.hours),
     });
   }
 }
