@@ -74,7 +74,7 @@ select:not([multiple]) { -webkit-appearance: none; appearance: none; padding-rig
 input::placeholder, textarea::placeholder { color: var(--ink-4); letter-spacing: 0.08em; }
 input[type="checkbox"], input[type="radio"] { padding: 0; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
-input[type="checkbox"].box30 { width: 30px; height: 30px; min-width: 30px; flex: 0 0 30px; margin: 0; }
+input[type="checkbox"].box30 { width: 15px; height: 15px; min-width: 15px; flex: 0 0 15px; margin: 0; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--ink); }
 textarea { resize: vertical; }
 button, .button { font: inherit; font-size: 10px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; min-height: 34px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); cursor: pointer; transition: background 160ms, color 160ms; }
