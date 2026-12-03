@@ -70,3 +70,30 @@ async function alertIfRostered(carer: { id: string; name: string }, a: { from: s
   await sendPlainEmail({ to: env.complianceAlertTo, subject: `Klarra: ${carer.name} is away but rostered (${REASONS[a.reason]})`, text, attachments: [] });
   return shifts.length;
 }
+
+/**
+ * Repeating shifts not made yet (Klarra makes each week's on Friday) that fall on a day their carer
+ * is away, between from and to (to not included). Lets Paul find cover two weeks ahead.
+ */
+export async function awaySeriesBetween(from: string, to: string) {
+  return sql<{ day: string; start_time: string; end_time: string; participant: string | null; name: string; reason: string }[]>`
+    with series as (
+      select t.id, t.start_time, t.end_time, n.bubble_user_id as carer_b, p.name as participant,
+             case t.frequency when 'fortnightly' then interval '14 days' when 'monthly' then interval '1 month' else interval '7 days' end as step,
+             (select max(ps.date)::date from public.shifts ps where ps.recurring_template_id = t.id) as last
+        from public.recurring_shift_templates t
+        join public.nurses n on n.id = t.nurse_id
+        left join public.participants p on p.id = t.participant_id
+       where t.active
+    ), upcoming as (
+      select s.*, g::date as day from series s, generate_series(s.last + s.step, ${to}::date - 1, s.step) g
+       where s.last is not null
+    )
+    select to_char(x.day, 'YYYY-MM-DD') as day, to_char(x.start_time, 'HH24MI') as start_time, to_char(x.end_time, 'HH24MI') as end_time,
+           x.participant, trim(concat_ws(' ', trim(u.first_name), trim(u.last_name))) as name, a.reason
+      from upcoming x
+      join app.users u on coalesce(u.bubble_id, u.id::text) = x.carer_b
+      join app.carer_away a on a.carer = u.id and x.day between a.from_day and a.to_day
+     where x.day >= ${from}::date
+     order by x.day, x.start_time`;
+}

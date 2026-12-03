@@ -13,7 +13,7 @@
     },
     {
       "path": "/api/cron/shift-conflicts",
-      "schedule": "15 19 * * 5"
+      "schedule": "15 18 * * 4"
     },
     {
       "path": "/api/cron/compliance",
