@@ -312,7 +312,7 @@ table.compliance td.cell.soon, table.compliance td.cell.check { background: var(
 .forms-grid td.cell.requested button.req { color: var(--ink); }
 .forms-popups-h { margin-top: 40px; }
 .popup-edit { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-.popup-edit button { align-self: flex-start; }
+.popup-edit .row-btns { display: flex; gap: 10px; }
 
 /* Sign-up */
 .steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 26px; overflow-x: auto; }

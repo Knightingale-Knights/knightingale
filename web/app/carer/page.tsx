@@ -7,7 +7,9 @@ import { isoDate } from "@/lib/invoicing/rules";
 import { CarerNav } from "./CarerNav";
 import { CheckButton, CheckPopup } from "./check";
 import { checkButton, checkTimes, dueCheck, onShiftDay } from "@/lib/carer/rules";
-import { requestSummaryAction } from "./actions";
+import { formPopupSeenAction, requestSummaryAction } from "./actions";
+import { FormPopup } from "./FormPopup";
+import { todayFormPopups } from "@/lib/participants/formPrompts";
 import { shiftFriends, type Friend } from "@/lib/carer/friends";
 import { Portrait } from "@/components/CarerCells";
 import { PendingButton } from "@/components/PendingButton";
@@ -54,6 +56,11 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
   const logins = day && sp.logins ? await myLeecareLogins(me.id, sp.logins) : null;
   const friends = day && sp.friends ? await shiftFriends(me.id, sp.friends) : null;
   const due = near.map((s) => ({ s, kind: dueCheck(s, now) })).find((d) => d.kind);
+  // Requested participant forms: shown when the carer opens today, with no other popup up.
+  const subPopup = sp.details || sp.appts || sp.friends || sp.logins || sp.summary || sp.bday;
+  const formPopups = day === today && !due && !subPopup
+    ? await todayFormPopups(me, shifts, !me.viewAs).catch((e) => { console.error("form popups failed", e); return []; })
+    : [];
 
   return (
     <div className="carer with-side">
@@ -69,6 +76,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       {due && (
         <CheckPopup kind={due.kind!} shiftId={due.s.id} title={`${due.s.place ?? "Your shift"}, ${clockLabel(due.s.start_time)} – ${clockLabel(due.s.end_time)}`} detail={due.s.address_text ?? ""} />
       )}
+      {formPopups.length > 0 && <FormPopup items={formPopups} action={formPopupSeenAction} />}
       <main className="carer-main">
         <div className="pay-top"><Link href="/carer/payslips" className="button secondary">Payslips</Link></div>
         {day ? <DayList day={day} today={today} shifts={shifts} now={now} unread={unread} events={events} /> : <MonthCal month={month} from={from} to={to} today={today} shifts={shifts} />}

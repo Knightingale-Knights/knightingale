@@ -270,3 +270,11 @@ export async function birthdaySeenAction(day: string) {
   const me = await requireCarer();
   await markBirthdaySeen(me.id, day);
 }
+
+/** OK on a requested-form popup. Not recorded while the office is viewing as the carer. */
+export async function formPopupSeenAction(f: FormData) {
+  const me = await currentUser();
+  if (!me || me.role !== "carer" || me.viewAs) return;
+  const { markFormPopupSeen } = await import("@/lib/participants/formPrompts");
+  await markFormPopupSeen(String(f.get("shift") ?? ""), me.id);
+}

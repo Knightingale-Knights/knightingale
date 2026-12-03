@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
 import { FORMS, formHref, formPopups, formRequests, formsTable } from "@/lib/participants/forms";
 import { requestAllAction, savePopupAction, toggleRequestAction } from "./actions";
+import { PopupEditor } from "./PopupEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -77,16 +78,8 @@ export default async function ParticipantForms({ searchParams }: { searchParams:
         </div>
 
         <h2 className="forms-popups-h">Popup messages</h2>
-        <p className="lede">Shown to the carer when they tap today on their calendar. You can use {"{{carer}}"}, {"{{participant}}"}, {"{{her}}"} (her or him) and {"{{form}}"}.</p>
-        {FORMS.map((f) => (
-          <form key={f.key} id={`popup-${f.key}`} action={savePopupAction} className="form-section popup-edit">
-            <input type="hidden" name="form" value={f.key} />
-            <label className="wide">{f.title}
-              <textarea name="message" rows={3} defaultValue={popups[f.key] ?? ""} required />
-            </label>
-            <button className="secondary">Save</button>
-          </form>
-        ))}
+        <p className="lede">Shown to the carer when they tap today on their calendar. Preview shows it with sample names. You can use {"{{carer}}"}, {"{{participant}}"}, {"{{her}}"} (her or him) and {"{{form}}"}.</p>
+        {FORMS.map((f) => <PopupEditor key={f.key} form={f.key} title={f.title} long={f.long} message={popups[f.key] ?? ""} action={savePopupAction} />)}
       </main>
     </div>
   );
