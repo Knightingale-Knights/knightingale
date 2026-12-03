@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { ROLE_OF_TRACK, slotFor, slotOf, type ShiftClass, type Usual, type UsualTimes } from "@/lib/roster/autofill";
 
 type Price = { id: string; name: string; track?: string | null };
-const STAFF: [string, string][] = [["Aged care PCA", "PCA"], ["EN", "EN"], ["EN as PCA", "EN as PCA"], ["Junior RN", "RN"], ["Sleepover", "Sleepover"]];
+const TRACK_OF_ROLE: Record<string, string> = { en: "EN", rn: "Junior RN", pca: "Aged care PCA" };
 const SHIFTS: [ShiftClass, string][] = [["AM", "AM"], ["PM", "PM"], ["NS", "Night"]];
 const clock = (c: number) => `${String(Math.floor(c / 100) % 24).padStart(2, "0")}:${String(c % 100).padStart(2, "0")}`;
 
-/** Residential create form autofill. Pick staff + shift (rate comes from the day), or pick a rate yourself:
- *  either way the role, start, end and hours fill in from that site's usual times. */
+/** Residential create form autofill. Pick role + shift (rate comes from the day), or pick a rate yourself:
+ *  either way the start, end and hours fill in from that site's usual times. EN as PCA and Sleepover: pick the rate. */
 export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTimes }) {
   const box = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState("");
@@ -27,20 +27,23 @@ export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTi
       e.classList.add("autofilled");
     };
 
+    let track = TRACK_OF_ROLE[val("role")] ?? ""; // the rate track the role or a picked rate points to
     const run = (ev?: Event) => {
       const name = (ev?.target as HTMLInputElement | null)?.name ?? "";
-      if (["start", "end", "hours", "role", "notes", "carer", "supervisor"].includes(name)) return; // hand edits stay
+      if (["start", "end", "hours", "notes", "carer", "supervisor"].includes(name)) return; // hand edits stay
       const msgs: string[] = [];
       const day = val("day");
 
       if (name === "price_item") {
         // A rate picked by hand: set Staff and Shift from it, keep the rate.
         const p = prices.find((x) => x.id === val("price_item"));
-        if (p?.track) set("af_staff", p.track);
+        track = p?.track ?? "";
+        if (track) set("role", ROLE_OF_TRACK[track] ?? "en");
         const s = p ? slotOf(p.name) : null;
         if (s === "AM" || s === "PM" || s === "NS") set("af_shift", s);
       } else {
-        const staff = val("af_staff"), cls = val("af_shift") as ShiftClass | "";
+        if (name === "role") track = TRACK_OF_ROLE[val("role")] ?? "";
+        const staff = track, cls = val("af_shift") as ShiftClass | "";
         if (staff && day && (cls || staff === "Sleepover")) {
           const slot = staff === "Sleepover" ? "SLEEPOVER" : slotFor(day, cls as ShiftClass);
           const rate = prices.find((p) => p.track === staff && slotOf(p.name) === slot);
@@ -48,8 +51,7 @@ export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTi
         }
       }
 
-      const staff = val("af_staff"), cls = val("af_shift") as ShiftClass | "", loc = val("location");
-      if (staff) set("role", ROLE_OF_TRACK[staff] ?? "en");
+      const staff = track, cls = val("af_shift") as ShiftClass | "", loc = val("location");
       if (staff && loc && (cls || staff === "Sleepover")) {
         const site = usual[loc] ?? {};
         const u: Usual | undefined = staff === "Sleepover"
@@ -68,20 +70,12 @@ export function ResAutofill({ prices, usual }: { prices: Price[]; usual: UsualTi
 
   return (
     <div ref={box} className="stack">
-      <div className="pair">
-        <label>Staff
-          <select name="af_staff" defaultValue="">
-            <option value="">Choose…</option>
-            {STAFF.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <label>Shift
-          <select name="af_shift" defaultValue="">
-            <option value="">Choose…</option>
-            {SHIFTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-      </div>
+      <label>Shift
+        <select name="af_shift" defaultValue="">
+          <option value="">Choose…</option>
+          {SHIFTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </label>
       {note && <p className="hint">{note}</p>}
     </div>
   );
