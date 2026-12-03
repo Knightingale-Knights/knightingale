@@ -68,7 +68,7 @@ export function RecordFields({ sections, values, options, planManagers }: {
                   );
                 }
                 case "check":
-                  return <label key={f.col} className="check"><input type="checkbox" name={f.col} defaultChecked={Boolean(v)} />{f.label}</label>;
+                  return <label key={f.col} className="check"><input type="checkbox" className="box30" name={f.col} defaultChecked={Boolean(v)} />{f.label}</label>;
                 case "address":
                   return <label key={f.col} className="wide">{f.label}<input name={f.col} defaultValue={(v as { address?: string } | null)?.address ?? ""} /></label>;
                 case "date":
