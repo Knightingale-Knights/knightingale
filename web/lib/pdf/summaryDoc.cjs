@@ -94,6 +94,18 @@ function contents(sections) {
   ];
 }
 
+/** Label and value rows (the intake's key facts). */
+const factRows = (facts) => ({
+  table: { widths: [110, "*"], body: facts.map((f) => [
+    { text: f.label, font: "Inter", bold: true, fontSize: 9.5, color: col.ink, lineHeight: 1.4 },
+    { text: f.value, font: "Inter", fontSize: 10, lineHeight: 1.5, color: col.body }
+  ]), dontBreakRows: true },
+  layout: {
+    hLineWidth: (i) => (i === 0 ? 0 : 0.6), vLineWidth: () => 0, hLineColor: () => col.hairline,
+    paddingLeft: () => 0, paddingRight: () => 8, paddingTop: () => 8, paddingBottom: () => 8
+  }
+});
+
 function sessionLog(sessions) {
   return lineRows((sessions || []).map((s) => [
     { text: s.date || "", font: "Newsreader", fontSize: 11, color: col.muted, lineHeight: 1.3 },
@@ -108,6 +120,12 @@ async function buildSupportSummaryPdf({ participantName, reportPeriod, content }
 
   const sections = [];
   const add = (title, blocks) => { if (blocks.length) sections.push({ title, blocks }); };
+  // Carers' summaries: getting to know the participant, from the intake. Key facts are printed as written.
+  const facts = (c.facts || []).filter((f) => f && f.value);
+  add(`Getting to Know ${name}`, [
+    ...(facts.length ? [subhead("At a glance"), factRows(facts), { text: "", margin: [0, 0, 0, 14] }] : []),
+    ...(c.about || []).flatMap((s) => [subhead(s.heading), ...paras(s.body), { text: "", margin: [0, 0, 0, 8] }])
+  ]);
   const overview = paras(c.overview);
   add("Overview", overview.length ? [lead(overview[0].text), ...overview.slice(1)] : []);
   add("Session Log", (c.sessions || []).length ? [sessionLog(c.sessions)] : []);

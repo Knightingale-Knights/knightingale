@@ -4,6 +4,7 @@
 import { sql } from "@/lib/db";
 import { sendPlainEmail } from "@/lib/postmark";
 import { supportSummaryPdf } from "@/lib/pdf";
+import { intakeInfo, type IntakeInfo } from "@/lib/participants/intakeText";
 
 const SYSTEM_PROMPT = `You are drafting an NDIS participant support summary for Knightingale, a care staffing agency.
 You will be given a participant's name, support type and setting, and a set of dated progress notes covering a reporting period.
@@ -27,10 +28,22 @@ Guidelines:
 - keyObservations and recommendations should be grounded in patterns actually visible across the notes.
 - Keep language plain and person-centred.`;
 
+// Added when the summary is for a carer and the participant has an intake form.
+const INTAKE_PROMPT = `
+
+You are also given the participant's intake form. Add one more key to the JSON:
+
+  "about": [ { "heading": "Short heading", "body": "1-3 sentence paragraph" } ]
+
+"about" helps a carer who is new to the participant get to know them. Write 3-6 sections drawn only from the intake, such as who they are (background, culture, interests, what makes them unique), how best to communicate with them, their health and what to watch for, the support they need day to day, and their goals. Skip anything the intake doesn't cover.
+- Use only what the intake says. Do not invent or infer diagnoses, medications or risks.
+- Allergies and dietary requirements are printed word for word elsewhere in the summary, so you need not repeat them in full.
+- If there are no progress notes, base the overview on the intake, and return empty arrays for sessions, summaryOfWork and keyObservations.`;
+
 type Note = { date: Date; summary: string };
 const auDate = (d: Date) => new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne" }).format(d);
 
-async function draft(participantName: string, supportType: string, setting: string, notes: Note[]) {
+async function draft(participantName: string, supportType: string, setting: string, notes: Note[], intake?: IntakeInfo | null) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("ANTHROPIC_API_KEY isn't set.");
   const user = `Participant: ${participantName}
@@ -39,11 +52,14 @@ Setting: ${setting || "Not specified"}
 Number of notes: ${notes.length}
 
 Progress notes:
-${notes.map((n) => `${auDate(n.date)}: ${n.summary}`).join("\n")}`;
+${notes.length ? notes.map((n) => `${auDate(n.date)}: ${n.summary}`).join("\n") : "(none yet)"}${intake ? `
+
+Intake form:
+${intake.text}` : ""}`;
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5", max_tokens: 32000, system: SYSTEM_PROMPT, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5", max_tokens: 32000, system: intake ? SYSTEM_PROMPT + INTAKE_PROMPT : SYSTEM_PROMPT, messages: [{ role: "user", content: user }] }),
   });
   if (!res.ok) throw new Error(`Claude ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
@@ -56,8 +72,9 @@ ${notes.map((n) => `${auDate(n.date)}: ${n.summary}`).join("\n")}`;
 }
 
 /** Drafts the participant's summary from the last months of progress notes, or from one calendar month
- *  (month = "YYYY-MM-01", Melbourne time). Returns the PDF and the period it covers. */
-export async function buildSummary(participant: string, monthsBack = 1, month?: string) {
+ *  (month = "YYYY-MM-01", Melbourne time). Returns the PDF and the period it covers.
+ *  withIntake (carers' requests): adds a "Getting to know" section from the intake form. */
+export async function buildSummary(participant: string, monthsBack = 1, month?: string, withIntake = false) {
   const [p] = await sql<{ first: string | null; full: string | null; setting: string | null; support: string | null }[]>`
     select coalesce(nullif(trim(u.first_name), ''), 'Participant') as first, trim(concat_ws(' ', u.first_name, u.last_name)) as full,
            u.current_location->>'address' as setting,
@@ -74,9 +91,11 @@ export async function buildSummary(participant: string, monthsBack = 1, month?: 
          : sql`coalesce(date, created_at) > now() - make_interval(months => ${monthsBack})`}
      order by coalesce(date, created_at)`;
   const first = (p.first ?? "Participant").split(/\s+/)[0];
-  if (!notes.length) throw new Error(`There are no recent progress notes for ${first} yet, so there's nothing to summarise.`);
-  const content = await draft(p.first ?? "Participant", p.support ?? "", p.setting ?? "", notes);
-  const reportPeriod = `${auDate(notes[0].date)} - ${auDate(notes[notes.length - 1].date)}`;
+  const intake = withIntake ? await intakeInfo(participant).catch((e) => { console.error("intake for summary failed", e); return null; }) : null;
+  if (!notes.length && !intake) throw new Error(`There are no recent progress notes for ${first} yet, so there's nothing to summarise.`);
+  const content = await draft(p.first ?? "Participant", p.support ?? "", p.setting ?? "", notes, intake);
+  if (intake) content.facts = intake.facts;
+  const reportPeriod = notes.length ? `${auDate(notes[0].date)} - ${auDate(notes[notes.length - 1].date)}` : "";
   const base64 = await supportSummaryPdf({ participantName: p.first ?? "Participant", reportPeriod, content });
   return {
     first, full: p.full || first, reportPeriod,
@@ -89,13 +108,13 @@ export async function requestSummary(carer: { id: string; email: string; name: s
   const [s] = await sql<{ participant: string | null }[]>`select participant from app.shifts where id = ${shiftId} and carer = ${carer.id}`;
   if (!s?.participant) throw new Error("We couldn't find this shift.");
   if (!carer.email) throw new Error("We don't have an email address for you.");
-  const { first, full, reportPeriod, attachment } = await buildSummary(s.participant);
+  const { first, full, reportPeriod, attachment } = await buildSummary(s.participant, 1, undefined, true);
   const [me] = await sql<{ full: string | null }[]>`select nullif(trim(concat_ws(' ', first_name, last_name)), '') as full from app.users where id = ${carer.id}`;
   const carerName = me?.full || carer.name || carer.email;
   await sendPlainEmail({
     to: carer.email,
     subject: `${first}'s support summary`,
-    text: `Hi ${carer.name.split(" ")[0] || "there"},\n\nAttached is ${first}'s support summary (${reportPeriod}). We hope it helps on your shift.\n\nIf you have any suggestions on how to make it better, please email care@knightingale.com.au.\n\nKnightingale`,
+    text: `Hi ${carer.name.split(" ")[0] || "there"},\n\nAttached is ${first}'s support summary${reportPeriod ? ` (${reportPeriod})` : ""}. We hope it helps on your shift.\n\nIf you have any suggestions on how to make it better, please email care@knightingale.com.au.\n\nKnightingale`,
     attachments: [attachment],
   });
   // Let Paul know who asked (a copy of the summary is attached).
@@ -103,7 +122,7 @@ export async function requestSummary(carer: { id: string; email: string; name: s
   await sendPlainEmail({
     to: copyTo,
     subject: `${carerName} requested a support summary about ${full}`,
-    text: `${carerName} requested a support summary about ${full}.\n\nIt covers ${reportPeriod} and was sent to ${carer.email}. A copy is attached.`,
+    text: `${carerName} requested a support summary about ${full}.\n\n${reportPeriod ? `It covers ${reportPeriod} and was` : "It was"} sent to ${carer.email}. A copy is attached.`,
     attachments: [attachment],
   }).catch((e) => console.error("summary copy failed", e));
   return first;
