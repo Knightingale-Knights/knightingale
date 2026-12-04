@@ -1036,6 +1036,7 @@ body:has(.locked-back) { overflow: hidden; }
 .friends .button { min-height: 32px; padding: 0 12px; display: inline-flex; align-items: center; text-decoration: none; }
 .notice-back { z-index: 62; }
 .popup-back.checkin-form { z-index: 90; }
+.checkin-form .popup { max-width: 560px; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .notice-body { white-space: pre-line; }
 .notice-form { max-width: 720px; margin: 0 0 30px; padding: 20px; border: 1px solid var(--line-2); background: #fff; }
 /* Edit shift: fee, attendance, copy and cancel sit under the form in the same sheet. */
