@@ -312,7 +312,12 @@ table.compliance td.cell.soon, table.compliance td.cell.check { background: var(
 .forms-grid td.cell.requested button.req { color: var(--ink); }
 .forms-popups-h { margin-top: 40px; }
 .popup-edit { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-.popup-edit .row-btns { display: flex; gap: 10px; }
+.popup-edit .row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.walk-pick { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 20px 0; }
+.walk-steps { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-left: 18px; font-size: 12px; margin: 0 0 20px; }
+.walk-steps li.on a { font-weight: 600; color: var(--ink); }
+.walk-phone { max-width: 390px; border: 1px solid var(--rule); padding: 20px; display: flex; flex-direction: column; gap: 14px; background: var(--paper); }
+.walk-shift { border: 1px solid var(--ink); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
 
 /* Sign-up */
 .steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 26px; overflow-x: auto; }

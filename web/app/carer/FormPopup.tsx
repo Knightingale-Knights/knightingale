@@ -6,7 +6,7 @@ import { useState } from "react";
  * Several shifts today show one after another. In preview (admin), OK just closes.
  */
 export function FormPopup({ items, action, onClose }: {
-  items: { shift: string; text: string }[];
+  items: { shift: string; title?: string; text: string }[];
   action?: (f: FormData) => Promise<void>;
   onClose?: () => void;
 }) {
@@ -17,7 +17,7 @@ export function FormPopup({ items, action, onClose }: {
   return (
     <div className="nag-backdrop notice-back" role="dialog" aria-modal="true" aria-labelledby="form-popup-h">
       <div className="nag">
-        <h2 id="form-popup-h">Forms needed</h2>
+        <h2 id="form-popup-h">{item.title ?? "Forms needed"}</h2>
         <p className="notice-body">{item.text}</p>
         {action ? (
           <form action={action} onSubmit={next} className="nag-actions">

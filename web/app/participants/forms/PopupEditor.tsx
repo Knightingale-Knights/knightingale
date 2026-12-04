@@ -21,8 +21,9 @@ export function PopupEditor({ form, title, long, message, action }: {
       <div className="row-btns">
         <button className="secondary">Save</button>
         <button type="button" className="secondary" onClick={() => setPreview(true)}>Preview</button>
+        <a className="button secondary" href={`/participants/forms/walkthrough?form=${form}`}>Walk through as a carer</a>
       </div>
-      {preview && <FormPopup items={[{ shift: "preview", text: fill(text, long) }]} onClose={() => setPreview(false)} />}
+      {preview && <FormPopup items={[{ shift: "preview", title: `${long} needed`, text: fill(text, long) }]} onClose={() => setPreview(false)} />}
     </form>
   );
 }

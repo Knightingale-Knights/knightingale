@@ -27,7 +27,7 @@ export async function nextRequestedForm(participant: string): Promise<FormKey | 
   return FORMS.find((f) => reqs.has(f.key) && !row?.forms[f.key].signed)?.key ?? null;
 }
 
-export type FormPopupItem = { shift: string; text: string };
+export type FormPopupItem = { shift: string; title: string; text: string };
 
 /**
  * Popups for the carer's shifts today. Records which form each shift is asked about (first time only),
@@ -51,6 +51,7 @@ export async function todayFormPopups(carer: { id: string; name: string }, shift
     const f = FORMS.find((x) => x.key === form)!;
     out.push({
       shift: s.id,
+      title: `${f.long} needed`,
       text: fillPopup(messages[form] ?? "", {
         carer: carer.name.split(" ")[0],
         participant: (s.participant_name ?? "the participant").split(" ")[0],
@@ -65,4 +66,15 @@ export async function todayFormPopups(carer: { id: string; name: string }, shift
 /** OK on the popup. Only the carer rostered on the shift can mark it. */
 export async function markFormPopupSeen(shift: string, carer: string) {
   await sql`update app.form_prompts set seen_at = now() where shift = ${shift} and carer = ${carer} and seen_at is null`;
+}
+
+/** The popup a carer would see for this participant and form (walkthrough preview, sample carer Sarah). */
+export async function previewPopup(participant: string, name: string, form: FormKey): Promise<FormPopupItem> {
+  const f = FORMS.find((x) => x.key === form)!;
+  const messages = await formPopups();
+  return {
+    shift: "preview",
+    title: `${f.long} needed`,
+    text: fillPopup(messages[form] ?? "", { carer: "Sarah", participant: name.split(" ")[0] || "the participant", her: await pronoun(participant), form: f.long }),
+  };
 }

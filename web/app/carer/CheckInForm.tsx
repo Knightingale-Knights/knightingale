@@ -36,7 +36,11 @@ function Sign({ name, rep }: { name: string; rep: boolean }) {
  * The requested form, over everything, after the carer checks in. There is no close: it goes once the
  * participant has signed and it is saved. Check-out is refused until then.
  */
-export async function CheckInForm({ shift, form, participant, name, error }: { shift: string; form: FormKey; participant: string; name: string; error?: string }) {
+export async function CheckInForm({ shift, form, participant, name, error, preview }: {
+  shift: string; form: FormKey; participant: string; name: string; error?: string;
+  /** Admin walkthrough: saving goes to the next step without saving anything. */
+  preview?: { action: (f: FormData) => Promise<void>; next: string };
+}) {
   const def = FORMS.find((f) => f.key === form)!;
   const first = name.split(" ")[0] || "the participant";
   let body: React.ReactNode;
@@ -96,8 +100,10 @@ export async function CheckInForm({ shift, form, participant, name, error }: { s
       <div className="popup details-popup">
         <h2 id="checkin-form-h">{first}&apos;s {def.long}</h2>
         <p className="banner warn">Please complete this with {first} now. It stays open until {first} (or their representative) has signed, and you can&apos;t check out until it&apos;s done. Any concerns or refusals, please text or call Paul straight away.</p>
+        {preview && <p className="banner ok">Preview: nothing you enter here is saved. Tap Save to see what happens next.</p>}
         {error && <p className="banner error">{error}</p>}
-        <form action={checkInFormAction} className="stack record-in-popup">
+        <form action={preview?.action ?? checkInFormAction} className="stack record-in-popup">
+          {preview && <input type="hidden" name="next" value={preview.next} />}
           <input type="hidden" name="shift" value={shift} />
           {form !== "emergency" && <PersonalDetails participant={participant} />}
           {body}
