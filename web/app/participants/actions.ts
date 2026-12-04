@@ -103,3 +103,22 @@ export async function summaryAction(f: FormData) {
   }
   back(id, "summary", msg);
 }
+
+// ---- Documents: upload ---------------------------------------------------------------------------------
+import { finishDocUpload, startDocUpload } from "@/lib/participants/extra";
+
+export async function startDocUploadAction(fileName: string) {
+  await requireStaff();
+  return startDocUpload(fileName);
+}
+
+export async function finishDocUploadAction(participant: string, d: { id: string; path: string; name: string; fileName: string; mime: string }) {
+  const staff = await requireStaff();
+  try {
+    await finishDocUpload(participant, d, staff.id);
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+  revalidatePath(`/participants/${participant}/documents`);
+  return { ok: true, message: `${d.name.trim() || d.fileName} added.` };
+}

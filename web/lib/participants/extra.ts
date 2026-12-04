@@ -101,3 +101,34 @@ export async function incident(participant: string, id: string) {
 export function surveys(participant: string) {
   return sql<Record<string, unknown>[]>`select * from app.participant_surveys where participant = ${participant} order by created_at desc`;
 }
+
+// ---- Uploading a participant document (straight from the browser to Storage, so big files fit) ----
+const storageAuth = () => {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  return { Authorization: `Bearer ${key}`, apikey: key };
+};
+const enc = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+
+/** A one-time link the browser uploads the file to, and where it will live. */
+export async function startDocUpload(fileName: string) {
+  const id = crypto.randomUUID();
+  const ext = (fileName.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? "bin").toLowerCase();
+  const path = `participant-docs/${id}.${ext}`;
+  const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/upload/sign/files/${enc(path)}`, {
+    method: "POST", headers: { ...storageAuth(), "Content-Type": "application/json" }, body: "{}", cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Couldn't start the upload (${res.status}).`);
+  const { url } = (await res.json()) as { url: string };
+  return { id, path, url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1${url}` };
+}
+
+/** Records an uploaded file as one of the participant's documents. */
+export async function finishDocUpload(participant: string, d: { id: string; path: string; name: string; fileName: string; mime: string }, by: string) {
+  if (!ID.test(participant) || !ID.test(d.id) || d.path !== `participant-docs/${d.id}.${d.path.split(".").pop()}`) throw new Error("Bad upload.");
+  const found = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/files/${enc(d.path)}`, { method: "HEAD", headers: storageAuth(), cache: "no-store" });
+  if (!found.ok) throw new Error("The file didn't arrive. Please try again.");
+  await sql.begin(async (tx) => {
+    await tx`insert into app.participant_documents (id, participant, name, doc, created_by) values (${d.id}, ${participant}, ${d.name.trim() || d.fileName}, ${docHref(d.id)}, ${by})`;
+    await tx`insert into app.participant_files (document, path, file_name, mime, uploaded_by) values (${d.id}, ${d.path}, ${d.fileName}, ${d.mime || "application/octet-stream"}, ${by})`;
+  });
+}
