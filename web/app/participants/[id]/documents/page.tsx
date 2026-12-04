@@ -2,8 +2,7 @@ import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { ParticipantShell } from "@/components/ParticipantShell";
 import { participant } from "@/lib/participants/data";
-import { documents } from "@/lib/participants/extra";
-import { fileHref } from "@/lib/files";
+import { docHref, documents } from "@/lib/participants/extra";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +21,7 @@ export default async function Documents({ params }: { params: Promise<{ id: stri
         {list.map((d) => (
           <li key={d.id}>
             <span>{d.name ?? "(no name)"}</span>
-            {d.doc ? <a href={fileHref(d.doc)} className="button" target="_blank" rel="noopener">Open</a> : <span className="hint">No file</span>}
+            {d.doc ? <a href={docHref(d.id)} className="button" target="_blank" rel="noopener">Open</a> : <span className="hint">No file</span>}
           </li>
         ))}
       </ul>

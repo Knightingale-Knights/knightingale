@@ -19,6 +19,24 @@ export type Doc = { id: string; name: string | null; doc: string | null; audit: 
 export function documents(participant: string) {
   return sql<Doc[]>`select id, name, doc, audit, created_at from app.participant_documents where participant = ${participant} order by created_at desc`;
 }
+/** Link that opens a participant document (checks who may see it). */
+export const docHref = (id: string) => `/participant-docs/${id}`;
+
+/** One participant document and where its file is, if the viewer may open it: staff, carers rostered with the
+ *  participant, or the participant's support coordinator. */
+export async function documentFor(id: string, viewer: { id: string; role: string }) {
+  if (!ID.test(id)) return null;
+  const [d] = await sql<{ participant: string; name: string | null; doc: string | null; path: string | null; mime: string | null; file_name: string | null }[]>`
+    select d.participant, d.name, d.doc, f.path, f.mime, f.file_name
+      from app.participant_documents d left join app.participant_files f on f.document = d.id
+     where d.id = ${id}`;
+  if (!d) return null;
+  if (viewer.role === "admin") return d;
+  const [ok] = await sql<{ ok: boolean }[]>`
+    select exists (select 1 from app.shifts s where s.participant = ${d.participant} and s.carer = ${viewer.id})
+        or exists (select 1 from app.users p where p.id = ${d.participant} and p.coordinator_2 = ${viewer.id}) as ok`;
+  return ok?.ok ? d : null;
+}
 
 // ---- Feedback (Feedback Form) ----
 export type Feedback = {

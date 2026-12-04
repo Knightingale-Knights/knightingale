@@ -19,6 +19,7 @@ import { agreementForCarer } from "@/lib/participants/docs";
 import { Blocks, SERVICE_AGREEMENT } from "@/lib/participants/docText";
 import { SignaturePad } from "@/components/SignaturePad";
 import { fileHref } from "@/lib/files";
+import { docHref, documents } from "@/lib/participants/extra";
 
 export type DetailsMsgs = { note?: string; done?: string; view?: string; saved?: string; error?: string; travel?: string; xerror?: string; sent?: string; summary_error?: string };
 
@@ -33,6 +34,7 @@ const TABS: { key: string; label: string; icon: ReactNode }[] = [
   { key: "receipts", label: "Receipts", icon: I(<path d="M16 7.5c-.6-1.4-2-2.2-4-2.2-2.4 0-4 1.2-4 3s1.6 2.5 4 3c2.6.5 4 1.3 4 3.2s-1.7 3.2-4 3.2c-2.1 0-3.6-.9-4.2-2.4M12 3v2.3M12 18.7V21" />) },
   { key: "intake", label: "Intake", icon: I(<><rect x="5" y="4" width="14" height="17" rx="1.5" /><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4" /></>) },
   { key: "agreement", label: "Agreement", icon: I(<><circle cx="10" cy="8" r="3.5" /><path d="M3.5 20c.6-3.5 3.2-5.5 6.5-5.5 1.4 0 2.6.3 3.6.9M14 19l2 2 4.5-4.5" /></>) },
+  { key: "documents", label: "Documents", icon: I(<><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>) },
   { key: "incident", label: "Incident", icon: I(<><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M7.5 7h4v4h-4zM14 7.5h3M14 10.5h3M7.5 14h9.5M7.5 17.5h9.5" /></>) },
   { key: "risk", label: "Risk", icon: I(<path d="M13 2 4 14h7l-1 8 9-12h-7z" />) },
   { key: "support", label: "Support", icon: I(<><circle cx="13" cy="4" r="1.6" /><path d="m9 21 3-7 3 3v4M7 12l3-5 4 1 2 4M12 14l-1-4" /></>) },
@@ -47,6 +49,7 @@ const TITLES: Record<string, (n: string) => string> = {
   intake: (n) => `${n} intake form`,
   incident: (n) => `${n}'s incident report`,
   agreement: (n) => `${n}'s Service Agreement`,
+  documents: (n) => `${n}'s documents`,
   note: (n) => `${n}'s progress note`,
 };
 
@@ -106,6 +109,7 @@ export async function ShiftDetails({ s, day, tab, email, msgs }: { s?: CarerShif
   const home = `${close}&details=${s.id}`;
   const open = TABS.find((t) => t.key === tab) ?? (tab === "note" ? { key: "note", label: "Progress note", icon: null } : undefined);
   const name = s.participant_name ?? s.place ?? "Shift";
+  const docCount = !open && s.participant ? (await documents(s.participant)).filter((d) => d.doc).length : 0;
 
   return (
     <div className="popup-back">
@@ -124,7 +128,10 @@ export async function ShiftDetails({ s, day, tab, email, msgs }: { s?: CarerShif
             )}
             <div className="sd-grid">
               {TABS.map((t) => (
-                <Link key={t.key} href={`${home}&tab=${t.key}`} className="sd-btn">{t.icon}<span>{t.key === "summary" ? `About ${name.split(" ")[0]}` : t.label}</span></Link>
+                <Link key={t.key} href={`${home}&tab=${t.key}`} className="sd-btn" aria-label={t.key === "documents" ? `Documents, ${docCount}` : undefined}>
+                  {t.icon}<span>{t.key === "summary" ? `About ${name.split(" ")[0]}` : t.label}</span>
+                  {t.key === "documents" && <span className="doc-count">{docCount}</span>}
+                </Link>
               ))}
             </div>
             {s.participant && <NotesList s={s} home={home} />}
@@ -145,6 +152,7 @@ export async function ShiftDetails({ s, day, tab, email, msgs }: { s?: CarerShif
 async function Section({ s, day, tab, first, email, msgs }: { s: CarerShift; day: string; tab: string; first: string; email: string; msgs: DetailsMsgs }) {
   // The Service Agreement is always available, so the participant can sign it at any visit.
   if (tab === "agreement") return <AgreementSection s={s} msgs={msgs} />;
+  if (tab === "documents") return <DocumentsSection s={s} />;
   if (s.cancelled) return <p className="banner warn">This shift has been cancelled.</p>;
   const onDay = onShiftDay(s);
 
@@ -361,5 +369,22 @@ async function AgreementSection({ s, msgs }: { s: CarerShift; msgs: DetailsMsgs 
         </form>
       )}
     </div>
+  );
+}
+
+/** The participant's documents (care plans, mealtime plans and the like), each opening in a new tab. */
+async function DocumentsSection({ s }: { s: CarerShift }) {
+  if (!s.participant) return <p className="hint">This shift has no participant.</p>;
+  const list = (await documents(s.participant)).filter((d) => d.doc);
+  if (list.length === 0) return <p className="hint">No documents yet.</p>;
+  return (
+    <ul className="list-box">
+      {list.map((d) => (
+        <li key={d.id}>
+          <span>{d.name ?? "Document"}</span>
+          <a href={docHref(d.id)} className="button" target="_blank" rel="noopener">Open</a>
+        </li>
+      ))}
+    </ul>
   );
 }

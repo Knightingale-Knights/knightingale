@@ -1115,3 +1115,6 @@ a.erow:hover { background: var(--desk); }
 /* Roster: fields the residential autofill just set flash green so the change is easy to see */
 @keyframes autofilled { from { background: #d9f2dc; box-shadow: 0 0 0 2px #3c9a4a; } to { background: inherit; box-shadow: none; } }
 .autofilled { animation: autofilled 1.6s ease-out; }
+.sd-btn { position: relative; overflow: visible; }
+.doc-count { position: absolute; top: -9px; right: -9px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 11px; letter-spacing: 0; display: grid; place-items: center; box-sizing: border-box; }
+.sd-btn:hover .doc-count { background: var(--paper); color: var(--ink); outline: 1px solid var(--ink); }
