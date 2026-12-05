@@ -35,6 +35,7 @@ export const env = {
   // or SITE_SURVEYS=test, which texts only SITE_SURVEY_TEST_PHONE. Not tied to LAUNCHED.
   get siteSurveys() { return (process.env.SITE_SURVEYS ?? "").trim().toLowerCase(); },
   get siteSurveyTestPhone() { return process.env.SITE_SURVEY_TEST_PHONE ?? ""; },
+  get commsEmailTo() { return process.env.COMMS_EMAIL_TO ?? "paul@knightingale.com.au"; },
   get surveyEmailTo() { return process.env.SURVEY_EMAIL_TO ?? "paul@knightingale.com.au"; },
   get bookingAlertTo() { return process.env.BOOKING_ALERT_TO ?? "0426512584"; },
 };

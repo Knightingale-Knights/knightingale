@@ -1,3 +1,4 @@
+import { env } from "@/lib/env";
 // Everything a carer can read or change. Every query is scoped to the signed-in carer.
 import { sql } from "@/lib/db";
 import { addDays, slotsFor, SLOTS } from "@/lib/roster/rules";
@@ -194,17 +195,49 @@ export function nothingToReport(text: string) {
 }
 
 /** What the carer wrote in the communication book (not the summary, and nothing like "Nothing to report") goes into
- *  the participant's chat, from the carer. */
+ *  the participant's chat, from the carer, and is emailed to Paul. */
 async function commsToChat(noteId: string, typed: string) {
   try {
-    const [n] = await sql<{ participant: string | null; carer: string | null; first: string | null }[]>`
-      select n.participant, n.carer, split_part(trim(c.first_name), ' ', 1) as first
-        from app.progress_notes n left join app.users c on c.id = n.carer where n.id = ${noteId}`;
+    const [n] = await sql<{ participant: string | null; carer: string | null; first: string | null; carer_name: string | null; participant_name: string | null; day: string | null }[]>`
+      select n.participant, n.carer, split_part(trim(c.first_name), ' ', 1) as first,
+             nullif(trim(concat_ws(' ', trim(c.first_name), trim(c.last_name))), '') as carer_name,
+             nullif(trim(concat_ws(' ', trim(p.first_name), trim(p.last_name))), '') as participant_name,
+             to_char(n.date at time zone 'Australia/Melbourne', 'Dy DD Mon YYYY') as day
+        from app.progress_notes n left join app.users c on c.id = n.carer left join app.users p on p.id = n.participant
+       where n.id = ${noteId}`;
     const text = typed.slice(0, 4000);
     if (!n?.participant || !n.carer || nothingToReport(text)) return;
     await postAs(n.participant, { id: n.carer, firstName: n.first ?? "" }, text);
+    await emailComms(n, text);
   } catch (e) {
     console.error("communication book to chat failed", noteId, e);
   }
 }
+
+/** Paul gets an email with each communication book entry. */
+async function emailComms(n: { participant: string | null; carer_name: string | null; participant_name: string | null; day: string | null }, text: string) {
+  if (!env.automationsLive) return;
+  try {
+    const carer = n.carer_name ?? "A carer";
+    const participant = n.participant_name ?? "a participant";
+    const page = `https://knightingale.com.au/participants/${n.participant}`;
+    await sendPlainEmail({
+      to: env.commsEmailTo,
+      subject: `Communication book: ${participant} (from ${carer})`,
+      text: `${carer} wrote in ${participant}'s communication book${n.day ? ` (shift on ${n.day})` : ""}:\n\n${text}\n\n${page}`,
+      html: brandedHtml({
+        kind: "Communication book",
+        preview: `${carer} wrote in ${participant}'s communication book.`,
+        rows: [["Participant", participant], ["Carer", carer], ...(n.day ? [["Shift", n.day] as [string, string]] : [])],
+        section: { heading: "What they wrote", text },
+        buttons: [{ label: "View participant", href: page }],
+      }),
+      attachments: [],
+    });
+  } catch (e) {
+    console.error("communication book email failed", e);
+  }
+}
+import { sendPlainEmail } from "@/lib/postmark";
+import { brandedHtml } from "@/lib/email/branded";
 import { postAs } from "@/lib/chats/data";
